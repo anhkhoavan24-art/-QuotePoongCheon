@@ -26,10 +26,13 @@ export function allowLocalAdminUi(): boolean {
 
 export function getSupabaseConfig(): { url: string; anonKey: string } {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  // Prefer publishable key (new Supabase dashboard name); fall back to legacy anon key.
+  const anonKey =
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+    (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
   if (!url || !anonKey) {
     throw new Error(
-      "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY for supabase mode.",
+      "Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY) for supabase mode.",
     );
   }
   return { url, anonKey };
