@@ -58,7 +58,7 @@ export const copy = {
     hide: "Ẩn",
     recentChanges: "Thay đổi giá gần đây",
     navHint: "Chọn mục bên trái để quản lý dữ liệu.",
-    backToCatalog: "Về catalog",
+    backToCatalog: "Về catalog .",
     backToMaterials: "Về danh sách vật tư",
     currentPrice: "Giá hiện tại",
     newPrice: "Giá mới",
