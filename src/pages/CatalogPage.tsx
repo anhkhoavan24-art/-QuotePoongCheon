@@ -1,32 +1,96 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { StatsBar } from "@/components/layout/StatsBar";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { MobileFilters } from "@/components/catalog/MobileFilters";
+import { MaterialCard } from "@/components/catalog/MaterialCard";
 import {
   SortToolbar,
   type SortKey,
 } from "@/components/catalog/SortToolbar";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { copy } from "@/lib/copy";
+import { dataSource } from "@/lib/data";
+import type { MaterialWithRelations } from "@/lib/domain";
+import { filterAndSortMaterials } from "@/lib/search";
 
 /**
- * Public catalog shell (PR2).
- * Search/filter/sort UI ready; data from repository in PR3–PR4.
+ * Public catalog: search / filter / sort + material cards from local seed.
  */
 export function CatalogPage() {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("name_asc");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [materials, setMaterials] = useState<MaterialWithRelations[]>([]);
+  const [materialCount, setMaterialCount] = useState(0);
+  const [supplierCount, setSupplierCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Placeholder counts until LocalAdapter (PR3)
-  const materialCount = 0;
-  const supplierCount = 0;
-  const categories: { id: string; name: string }[] = [];
-  const suppliers: { id: string; name: string }[] = [];
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 250);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        const [list, counts] = await Promise.all([
+          dataSource.materials.listWithRelations(),
+          dataSource.materials.counts(),
+        ]);
+        if (cancelled) return;
+        setMaterials(list);
+        setMaterialCount(counts.materials);
+        setSupplierCount(counts.suppliers);
+        setError(null);
+      } catch {
+        if (!cancelled) setError(copy.common.error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const categories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of materials) {
+      map.set(m.category.id, m.category.name);
+    }
+    return [...map.entries()]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  }, [materials]);
+
+  const suppliers = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of materials) {
+      map.set(m.supplier.id, m.supplier.name);
+    }
+    return [...map.entries()]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  }, [materials]);
+
+  const visible = useMemo(
+    () =>
+      filterAndSortMaterials(
+        materials,
+        debouncedQuery,
+        categoryId,
+        supplierId,
+        sort,
+      ),
+    [materials, debouncedQuery, categoryId, supplierId, sort],
+  );
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
@@ -49,10 +113,18 @@ export function CatalogPage() {
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <StatsBar
-            materialCount={materialCount}
-            supplierCount={supplierCount}
-          />
+          <div className="space-y-1">
+            <StatsBar
+              materialCount={materialCount}
+              supplierCount={supplierCount}
+            />
+            {!loading && materials.length > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Đang hiển thị {visible.length.toLocaleString("vi-VN")} /{" "}
+                {materialCount.toLocaleString("vi-VN")}
+              </p>
+            ) : null}
+          </div>
           <MobileFilters
             categories={categories}
             suppliers={suppliers}
@@ -77,21 +149,36 @@ export function CatalogPage() {
           <div className="min-w-0 flex-1 space-y-4">
             <SortToolbar value={sort} onChange={setSort} />
 
-            <Card size="sm">
-              <CardHeader className="border-b">
-                <CardTitle>{copy.catalog.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 pt-4 text-muted-foreground">
-                <p>{copy.catalog.empty}</p>
-                <p className="text-xs">{copy.catalog.placeholderNote}</p>
-                {query || categoryId || supplierId ? (
-                  <p className="text-xs">
-                    {copy.catalog.noResults}
-                    {query ? ` · “${query}”` : null}
-                  </p>
-                ) : null}
-              </CardContent>
-            </Card>
+            {loading ? (
+              <p className="text-sm text-muted-foreground">
+                {copy.common.loading}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            {!loading && !error && materials.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{copy.catalog.empty}</p>
+            ) : null}
+
+            {!loading && !error && materials.length > 0 && visible.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {copy.catalog.noResults}
+              </p>
+            ) : null}
+
+            {visible.length > 0 ? (
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.map((m) => (
+                  <li key={m.id}>
+                    <MaterialCard material={m} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         </div>
       </div>

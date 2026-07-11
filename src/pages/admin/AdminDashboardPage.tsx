@@ -1,6 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Package, Factory, Tags, Ruler } from "lucide-react";
 import { copy } from "@/lib/copy";
+import { dataSource } from "@/lib/data";
+import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
+import type { Counts, MaterialWithRelations, PriceHistory } from "@/lib/domain";
 import {
   Card,
   CardContent,
@@ -33,6 +37,34 @@ const LINKS = [
 ] as const;
 
 export function AdminDashboardPage() {
+  const [counts, setCounts] = useState<Counts | null>(null);
+  const [recent, setRecent] = useState<
+    { history: PriceHistory; material: MaterialWithRelations | null }[]
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [c, hist, materials] = await Promise.all([
+        dataSource.materials.counts(),
+        dataSource.materials.recentPriceChanges(10),
+        dataSource.materials.listWithRelations(),
+      ]);
+      if (cancelled) return;
+      setCounts(c);
+      const byId = new Map(materials.map((m) => [m.id, m]));
+      setRecent(
+        hist.map((h) => ({
+          history: h,
+          material: byId.get(h.materialId) ?? null,
+        })),
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -44,10 +76,22 @@ export function AdminDashboardPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: copy.catalog.statsItems, value: 0 },
-          { label: copy.catalog.statsSuppliers, value: 0 },
-          { label: copy.admin.categories, value: 0 },
-          { label: copy.admin.units, value: 0 },
+          {
+            label: copy.catalog.statsItems,
+            value: counts?.materials ?? 0,
+          },
+          {
+            label: copy.catalog.statsSuppliers,
+            value: counts?.suppliers ?? 0,
+          },
+          {
+            label: copy.admin.categories,
+            value: counts?.categories ?? 0,
+          },
+          {
+            label: copy.admin.units,
+            value: counts?.units ?? 0,
+          },
         ].map((stat) => (
           <Card key={stat.label} size="sm">
             <CardHeader>
@@ -67,10 +111,7 @@ export function AdminDashboardPage() {
             to={to}
             className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Card
-              size="sm"
-              className="transition-colors hover:bg-muted/40"
-            >
+            <Card size="sm" className="transition-colors hover:bg-muted/40">
               <CardHeader className="flex flex-row items-center gap-3 space-y-0">
                 <Icon className="size-5 text-muted-foreground" aria-hidden />
                 <CardTitle>{title}</CardTitle>
@@ -83,12 +124,42 @@ export function AdminDashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle>{copy.admin.recentChanges}</CardTitle>
-          <CardDescription>{copy.admin.placeholder}</CardDescription>
+          <CardDescription>
+            10 thay đổi / import giá gần nhất (local)
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {copy.common.comingSoon}
-          </p>
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {copy.common.comingSoon}
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map(({ history, material }) => (
+                <li
+                  key={history.id}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">
+                      {material?.name ?? history.materialId}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {history.note ?? "—"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold tabular-nums">
+                      {formatMoneyVnd(history.unitPrice)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTimeVi(history.createdAt)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
     </div>

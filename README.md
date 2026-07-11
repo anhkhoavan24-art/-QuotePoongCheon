@@ -73,8 +73,21 @@ Xem [`DESIGN.md`](./DESIGN.md) (architecture, data model, PR plan).
 | Xem danh mục, tìm kiếm, xem đơn giá | Public (không login) |
 | Thêm/sửa vật tư, cập nhật giá | Admin (login) |
 
+## Dữ liệu seed (Excel)
+
+Nguồn: `D:\Baogia\baogia.xlsx` (bảng giá Poong Cheon Vina).
+
+```bash
+npm run import:baogia
+# hoặc: npm run import:baogia -- "D:/Baogia/baogia.xlsx"
+```
+
+Ghi ra `src/data/seed-materials.json`. Lần đầu mở app, seed được copy vào `localStorage` (`quotepoongcheon:v1`).
+
+**Lưu ý:** nếu đã mở app trước đó, xóa localStorage key trên (DevTools → Application) rồi reload để nạp seed mới.
+
 ## Tiếp theo
 
-- **PR3:** Domain + LocalAdapter + seed  
-- **PR4:** Catalog UX đầy đủ (search/filter/cards)  
-- **PR5+:** Admin CRUD + Supabase + deploy  
+- **PR5:** Admin CRUD + cập nhật giá  
+- **PR6–8:** Supabase + deploy  
+
