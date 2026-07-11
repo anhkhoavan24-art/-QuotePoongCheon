@@ -28,20 +28,6 @@ function slugify(name: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-async function hasActiveMaterials(
-  field: "category_id" | "supplier_id" | "unit_id",
-  id: string,
-): Promise<boolean> {
-  const supabase = getSupabase();
-  const { count, error } = await supabase
-    .from("materials")
-    .select("id", { count: "exact", head: true })
-    .eq(field, id)
-    .is("deleted_at", null);
-  if (error) throw mapSupabaseError(error);
-  return (count ?? 0) > 0;
-}
-
 export class SupabaseCategoriesRepository implements CategoriesRepository {
   async listActive(): Promise<Category[]> {
     const supabase = getSupabase();
@@ -83,16 +69,16 @@ export class SupabaseCategoriesRepository implements CategoriesRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    if (await hasActiveMaterials("category_id", id)) {
-      throw new ReferentialError("Còn vật tư đang dùng danh mục này.");
-    }
     const supabase = getSupabase();
-    const { error } = await supabase
-      .from("categories")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id)
-      .is("deleted_at", null);
-    if (error) throw mapSupabaseError(error);
+    const { error } = await supabase.rpc("soft_delete_category", {
+      p_category_id: id,
+    });
+    if (error) {
+      if (error.code === "23503") {
+        throw new ReferentialError("Còn vật tư đang dùng danh mục này.");
+      }
+      throw mapSupabaseError(error);
+    }
   }
 }
 
@@ -134,16 +120,16 @@ export class SupabaseSuppliersRepository implements SuppliersRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    if (await hasActiveMaterials("supplier_id", id)) {
-      throw new ReferentialError("Còn vật tư đang dùng nhà cung cấp này.");
-    }
     const supabase = getSupabase();
-    const { error } = await supabase
-      .from("suppliers")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id)
-      .is("deleted_at", null);
-    if (error) throw mapSupabaseError(error);
+    const { error } = await supabase.rpc("soft_delete_supplier", {
+      p_supplier_id: id,
+    });
+    if (error) {
+      if (error.code === "23503") {
+        throw new ReferentialError("Còn vật tư đang dùng nhà cung cấp này.");
+      }
+      throw mapSupabaseError(error);
+    }
   }
 }
 
@@ -185,15 +171,15 @@ export class SupabaseUnitsRepository implements UnitsRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    if (await hasActiveMaterials("unit_id", id)) {
-      throw new ReferentialError("Còn vật tư đang dùng đơn vị tính này.");
-    }
     const supabase = getSupabase();
-    const { error } = await supabase
-      .from("units")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id)
-      .is("deleted_at", null);
-    if (error) throw mapSupabaseError(error);
+    const { error } = await supabase.rpc("soft_delete_unit", {
+      p_unit_id: id,
+    });
+    if (error) {
+      if (error.code === "23503") {
+        throw new ReferentialError("Còn vật tư đang dùng đơn vị tính này.");
+      }
+      throw mapSupabaseError(error);
+    }
   }
 }

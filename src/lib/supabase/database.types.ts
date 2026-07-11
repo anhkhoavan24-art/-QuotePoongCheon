@@ -147,6 +147,22 @@ export type Database = {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      soft_delete_material: {
+        Args: { p_material_id: string };
+        Returns: undefined;
+      };
+      soft_delete_category: {
+        Args: { p_category_id: string };
+        Returns: undefined;
+      };
+      soft_delete_supplier: {
+        Args: { p_supplier_id: string };
+        Returns: undefined;
+      };
+      soft_delete_unit: {
+        Args: { p_unit_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
