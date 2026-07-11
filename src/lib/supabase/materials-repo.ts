@@ -130,20 +130,21 @@ export class SupabaseMaterialsRepository implements MaterialsRepository {
   }
 
   async softDelete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError("Không tìm thấy vật tư.");
+
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    // Do not .select() after soft-delete: SELECT RLS only allows deleted_at IS NULL.
+    const { error } = await supabase
       .from("materials")
       .update({
         deleted_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
-      .is("deleted_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("deleted_at", null);
 
     if (error) throw mapSupabaseError(error);
-    if (!data) throw new NotFoundError("Không tìm thấy vật tư.");
   }
 
   async listPriceHistory(materialId: string): Promise<PriceHistory[]> {

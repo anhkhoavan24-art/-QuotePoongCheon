@@ -87,15 +87,12 @@ export class SupabaseCategoriesRepository implements CategoriesRepository {
       throw new ReferentialError("Còn vật tư đang dùng danh mục này.");
     }
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("categories")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", id)
-      .is("deleted_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("deleted_at", null);
     if (error) throw mapSupabaseError(error);
-    if (!data) throw new NotFoundError("Không tìm thấy danh mục.");
   }
 }
 
@@ -141,15 +138,12 @@ export class SupabaseSuppliersRepository implements SuppliersRepository {
       throw new ReferentialError("Còn vật tư đang dùng nhà cung cấp này.");
     }
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("suppliers")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", id)
-      .is("deleted_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("deleted_at", null);
     if (error) throw mapSupabaseError(error);
-    if (!data) throw new NotFoundError("Không tìm thấy nhà cung cấp.");
   }
 }
 
@@ -195,14 +189,11 @@ export class SupabaseUnitsRepository implements UnitsRepository {
       throw new ReferentialError("Còn vật tư đang dùng đơn vị tính này.");
     }
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("units")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", id)
-      .is("deleted_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("deleted_at", null);
     if (error) throw mapSupabaseError(error);
-    if (!data) throw new NotFoundError("Không tìm thấy đơn vị tính.");
   }
 }
