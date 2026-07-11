@@ -86,8 +86,15 @@ Ghi ra `src/data/seed-materials.json`. Lần đầu mở app, seed được copy
 
 **Lưu ý:** nếu đã mở app trước đó, xóa localStorage key trên (DevTools → Application) rồi reload để nạp seed mới.
 
+## Admin (PR5)
+
+1. `npm run dev` → **Đăng nhập** (email + mật khẩu bất kỳ, mock)  
+2. **Quản trị → Vật tư**: thêm / sửa / ẩn / **cập nhật giá** / xem lịch sử  
+3. **Danh mục / NCC / ĐVT**: CRUD taxonomy  
+4. Dev only: **Nạp lại seed Excel** trên dashboard  
+
 ## Tiếp theo
 
-- **PR5:** Admin CRUD + cập nhật giá  
-- **PR6–8:** Supabase + deploy  
+- **PR6–8:** Supabase schema + Auth + deploy  
+
 

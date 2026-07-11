@@ -6,7 +6,9 @@ import { CatalogPage } from "@/pages/CatalogPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
-import { AdminPlaceholderPage } from "@/pages/admin/AdminPlaceholderPage";
+import { AdminMaterialsPage } from "@/pages/admin/AdminMaterialsPage";
+import { AdminMaterialHistoryPage } from "@/pages/admin/AdminMaterialHistoryPage";
+import { AdminTaxonomyPage } from "@/pages/admin/AdminTaxonomyPage";
 import { copy } from "@/lib/copy";
 
 export default function App() {
@@ -26,33 +28,40 @@ export default function App() {
             }
           >
             <Route index element={<AdminDashboardPage />} />
-            <Route
-              path="materials"
-              element={
-                <AdminPlaceholderPage title={copy.admin.materials} />
-              }
-            />
+            <Route path="materials" element={<AdminMaterialsPage />} />
             <Route
               path="materials/:id/history"
-              element={
-                <AdminPlaceholderPage title={copy.admin.priceHistory} />
-              }
+              element={<AdminMaterialHistoryPage />}
             />
             <Route
               path="suppliers"
               element={
-                <AdminPlaceholderPage title={copy.admin.suppliers} />
+                <AdminTaxonomyPage
+                  kind="suppliers"
+                  title={copy.admin.suppliers}
+                  addLabel={copy.admin.addSupplier}
+                />
               }
             />
             <Route
               path="categories"
               element={
-                <AdminPlaceholderPage title={copy.admin.categories} />
+                <AdminTaxonomyPage
+                  kind="categories"
+                  title={copy.admin.categories}
+                  addLabel={copy.admin.addCategory}
+                />
               }
             />
             <Route
               path="units"
-              element={<AdminPlaceholderPage title={copy.admin.units} />}
+              element={
+                <AdminTaxonomyPage
+                  kind="units"
+                  title={copy.admin.units}
+                  addLabel={copy.admin.addUnit}
+                />
+              }
             />
           </Route>
 
