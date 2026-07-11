@@ -41,8 +41,7 @@ export function AppHeader({ children }: AppHeaderProps) {
                   size="sm"
                   type="button"
                   onClick={() => {
-                    logout();
-                    navigate("/");
+                    void logout().then(() => navigate("/"));
                   }}
                 >
                   <LogOut data-icon="inline-start" />

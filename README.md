@@ -1,30 +1,29 @@
 # QuotePoongCheon
 
-Ứng dụng web **báo giá chi tiết nguyên vật liệu** của công ty.
+Ứng dụng web **báo giá chi tiết nguyên vật liệu** — Công ty TNHH Poong Cheon Vina.
 
-- **Xem catalog / giá:** không cần đăng nhập  
-- **Sửa giá / thêm vật tư:** cần đăng nhập **admin**
+- **Xem catalog / giá:** không cần đăng nhập (Mode A)  
+- **Sửa giá / thêm vật tư:** cần đăng nhập **admin**  
+- **Local demo** hoặc **Supabase production**
 
 ## Stack
 
 - React + Vite + TypeScript  
-- Tailwind CSS v4  
-- shadcn/ui  
-- Vitest  
+- Tailwind CSS v4 + shadcn/ui  
+- LocalAdapter (`localStorage` + seed Excel)  
+- Supabase (Postgres + Auth + RLS + RPC)  
+- Vitest · Vercel SPA  
 
-## Yêu cầu
-
-- **Node.js 20+** (khuyến nghị 20 LTS; máy dev có thể dùng Node 24 LTS)  
-- npm 10+
-
-## Chạy local
+## Chạy local (demo Excel)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Mở URL Vite in ra (thường `http://localhost:5173`).
+Mặc định `VITE_DATA_SOURCE=local` — dữ liệu từ `src/data/seed-materials.json` (import từ `D:\Baogia\baogia.xlsx`).
+
+Đăng nhập admin local: email + mật khẩu **bất kỳ** (chỉ DEV / `VITE_ENABLE_ADMIN`).
 
 ## Scripts
 
@@ -34,67 +33,70 @@ Mở URL Vite in ra (thường `http://localhost:5173`).
 | `npm run build` | Typecheck + production build |
 | `npm run preview` | Xem bản build |
 | `npm run lint` | Oxlint |
-| `npm test` | Vitest (một lần) |
-| `npm run test:watch` | Vitest watch |
+| `npm test` | Vitest |
+| `npm run import:baogia` | Import Excel → seed JSON |
+| `npm run export:seed-sql` | Seed JSON → `supabase/seed.sql` |
 
-## Cấu trúc
+## Env
 
-```
-src/
-  components/
-    ui/            # shadcn
-    layout/        # Header, StatsBar, AdminLayout
-    catalog/       # Filter, Sort, Mobile Sheet
-    auth/          # RequireAdmin
-  pages/           # Catalog, Login, Admin placeholders
-  lib/
-    copy.ts        # Chuỗi UI tiếng Việt
-    auth.tsx       # Mock auth (PR2); Supabase ở PR7
-    utils.ts
-  App.tsx          # Routes
-```
+Copy `.env.example` → `.env.local`:
+
+| Biến | Ý nghĩa |
+|------|---------|
+| `VITE_DATA_SOURCE` | `local` (default) \| `supabase` |
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_ANON_KEY` | Anon key (không dùng service_role) |
+| `VITE_REQUIRE_LOGIN` | `false` = catalog public |
+| `VITE_ENABLE_ADMIN` | Chỉ local prod demo; **bỏ qua** khi supabase |
 
 ## Routes
 
 | Path | Ai | Mô tả |
 |------|-----|--------|
-| `/` | Public | Catalog tra cứu (không login) |
-| `/login` | — | Đăng nhập admin (mock: email+mật khẩu bất kỳ) |
-| `/admin/**` | Admin | Quản trị (cần login) |
+| `/` | Public* | Catalog search / filter / sort |
+| `/login` | — | Auth local mock hoặc Supabase |
+| `/admin/**` | Admin | CRUD + cập nhật giá |
 
-## Tài liệu thiết kế
+\* `VITE_REQUIRE_LOGIN=true` thì bắt session (Mode B).
 
-Xem [`DESIGN.md`](./DESIGN.md) (architecture, data model, PR plan).
+## Supabase + deploy
 
-## Access model (đã chốt)
+Chi tiết: **[`docs/GO_LIVE.md`](./docs/GO_LIVE.md)**
+
+Tóm tắt:
+
+1. Chạy `supabase/migrations/20260711000000_init.sql`  
+2. `npm run export:seed-sql` → chạy `supabase/seed.sql`  
+3. Tạo user Auth → `UPDATE profiles SET role = 'admin' WHERE email = '…'`  
+4. Vercel: env `VITE_DATA_SOURCE=supabase` + keys; `vercel.json` đã SPA rewrite  
+5. CI: `.github/workflows/ci.yml` (lint, test, build)
+
+## Cấu trúc chính
+
+```
+src/
+  lib/data/           # repository interfaces + LocalAdapter
+  lib/supabase/       # client, mappers, Supabase repos
+  lib/auth.tsx        # local mock | Supabase session + profiles.role
+  pages/admin/        # materials, history, taxonomy
+supabase/
+  migrations/         # schema RLS RPC
+  seed.sql            # generated inserts
+docs/GO_LIVE.md
+DESIGN.md
+```
+
+## Access model
 
 | Hành động | Ai |
 |-----------|-----|
-| Xem danh mục, tìm kiếm, xem đơn giá | Public (không login) |
-| Thêm/sửa vật tư, cập nhật giá | Admin (login) |
+| Xem catalog, đơn giá | Public (anon) |
+| Thêm/sửa vật tư, cập nhật giá, taxonomy | Admin (`profiles.role`) |
+| Lịch sử giá | Admin only (RLS) |
 
-## Dữ liệu seed (Excel)
+Giá chỉ đổi qua RPC `update_material_price` / `create_material` (trigger chặn UPDATE giá trực tiếp).
 
-Nguồn: `D:\Baogia\baogia.xlsx` (bảng giá Poong Cheon Vina).
+## Tài liệu
 
-```bash
-npm run import:baogia
-# hoặc: npm run import:baogia -- "D:/Baogia/baogia.xlsx"
-```
-
-Ghi ra `src/data/seed-materials.json`. Lần đầu mở app, seed được copy vào `localStorage` (`quotepoongcheon:v1`).
-
-**Lưu ý:** nếu đã mở app trước đó, xóa localStorage key trên (DevTools → Application) rồi reload để nạp seed mới.
-
-## Admin (PR5)
-
-1. `npm run dev` → **Đăng nhập** (email + mật khẩu bất kỳ, mock)  
-2. **Quản trị → Vật tư**: thêm / sửa / ẩn / **cập nhật giá** / xem lịch sử  
-3. **Danh mục / NCC / ĐVT**: CRUD taxonomy  
-4. Dev only: **Nạp lại seed Excel** trên dashboard  
-
-## Tiếp theo
-
-- **PR6–8:** Supabase schema + Auth + deploy  
-
-
+- [`DESIGN.md`](./DESIGN.md) — kiến trúc đầy đủ  
+- [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) — checklist production  

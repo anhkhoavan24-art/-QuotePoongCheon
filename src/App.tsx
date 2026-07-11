@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/lib/auth";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { CatalogPage } from "@/pages/CatalogPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -16,7 +17,14 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<CatalogPage />} />
+          <Route
+            path="/"
+            element={
+              <RequireLogin>
+                <CatalogPage />
+              </RequireLogin>
+            }
+          />
           <Route path="/login" element={<LoginPage />} />
 
           <Route

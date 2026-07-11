@@ -5,12 +5,28 @@ import {
   LocalSuppliersRepository,
   LocalUnitsRepository,
 } from "@/lib/data/local-taxonomy-repos";
+import { getDataSourceKind } from "@/lib/env";
+import { SupabaseMaterialsRepository } from "@/lib/supabase/materials-repo";
+import {
+  SupabaseCategoriesRepository,
+  SupabaseSuppliersRepository,
+  SupabaseUnitsRepository,
+} from "@/lib/supabase/taxonomy-repos";
 
 /**
- * Data source factory.
- * MVP: local only. PR7 adds supabase when VITE_DATA_SOURCE=supabase.
+ * Data source factory: local (default) | supabase.
+ * Controlled by VITE_DATA_SOURCE.
  */
 export function getDataSource(): DataSource {
+  if (getDataSourceKind() === "supabase") {
+    return {
+      materials: new SupabaseMaterialsRepository(),
+      categories: new SupabaseCategoriesRepository(),
+      suppliers: new SupabaseSuppliersRepository(),
+      units: new SupabaseUnitsRepository(),
+    };
+  }
+
   return {
     materials: new LocalMaterialsRepository(),
     categories: new LocalCategoriesRepository(),

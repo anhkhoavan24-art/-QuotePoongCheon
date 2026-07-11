@@ -45,7 +45,7 @@ export function AdminLayout() {
               variant="ghost"
               size="sm"
               type="button"
-              onClick={() => logout()}
+              onClick={() => void logout()}
             >
               {copy.admin.logout}
             </Button>

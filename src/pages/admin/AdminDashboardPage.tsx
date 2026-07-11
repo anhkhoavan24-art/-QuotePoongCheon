@@ -166,7 +166,9 @@ export function AdminDashboardPage() {
         </CardContent>
       </Card>
 
-      {import.meta.env.DEV ? (
+      {import.meta.env.DEV &&
+      (import.meta.env.VITE_DATA_SOURCE as string | undefined) !==
+        "supabase" ? (
         <Card size="sm">
           <CardHeader>
             <CardTitle className="text-base">{copy.admin.resetSeed}</CardTitle>
