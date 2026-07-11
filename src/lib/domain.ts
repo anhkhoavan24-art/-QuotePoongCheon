@@ -62,14 +62,3 @@ export type Counts = {
   categories: number;
   units: number;
 };
-
-export type LocalDbDocument = {
-  version: number;
-  source?: string;
-  importedAt?: string;
-  categories: Category[];
-  suppliers: Supplier[];
-  units: Unit[];
-  materials: Material[];
-  priceHistory: PriceHistory[];
-};

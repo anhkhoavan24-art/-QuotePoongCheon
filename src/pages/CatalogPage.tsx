@@ -16,7 +16,7 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import { filterAndSortMaterials } from "@/lib/search";
 
 /**
- * Public catalog: search / filter / sort + material cards from local seed.
+ * Public catalog: search / filter / sort + material cards from Supabase.
  */
 export function CatalogPage() {
   const [query, setQuery] = useState("");

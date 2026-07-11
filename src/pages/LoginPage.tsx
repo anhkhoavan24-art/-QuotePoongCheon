@@ -16,17 +16,15 @@ import {
 type LocationState = { from?: string };
 
 export function LoginPage() {
-  const { isAdmin, login, loading, mode } = useAuth();
+  const { isAdmin, login, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from =
-    (location.state as LocationState | null)?.from ?? "/admin";
+  const from = (location.state as LocationState | null)?.from ?? "/admin";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
 
   if (loading) {
     return (
@@ -47,15 +45,8 @@ export function LoginPage() {
     try {
       await login(email, password);
       navigate(from, { replace: true });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg === "LOCAL_ADMIN_DISABLED") {
-        setError(
-          "Admin local bị tắt. Bật DEV mode hoặc VITE_ENABLE_ADMIN=true, hoặc dùng Supabase.",
-        );
-      } else {
-        setError(copy.auth.invalid);
-      }
+    } catch {
+      setError(copy.auth.invalid);
     } finally {
       setPending(false);
     }
@@ -103,11 +94,7 @@ export function LoginPage() {
                 {error}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              {mode === "local"
-                ? copy.auth.mockHint
-                : "Đăng nhập bằng tài khoản Supabase Auth (role admin để quản trị)."}
-            </p>
+            <p className="text-xs text-muted-foreground">{copy.auth.supabaseHint}</p>
           </CardContent>
           <CardFooter className="flex flex-col gap-2 sm:flex-row sm:justify-between">
             <Button variant="ghost" type="button" render={<Link to="/" />}>

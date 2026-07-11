@@ -144,7 +144,7 @@ export function MaterialFormDialog({
             </DialogTitle>
             <DialogDescription>
               {mode === "create"
-                ? "Thêm vật tư mới vào catalog (local)."
+                ? "Thêm vật tư mới vào catalog (Supabase)."
                 : "Sửa thông tin (không đổi giá — dùng Cập nhật giá)."}
             </DialogDescription>
           </DialogHeader>

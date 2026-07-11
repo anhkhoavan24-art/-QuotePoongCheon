@@ -1,18 +1,21 @@
 /**
- * Import materials from D:\Baogia\baogia.xlsx into src/data/seed-materials.json
+ * Import materials from Excel → supabase/.seed-cache.json + supabase/seed.sql
  * Usage: node scripts/import-baogia.mjs [path-to-xlsx]
+ *
+ * Does NOT write into src/ (no seed-materials.json). Apply seed.sql in Supabase SQL Editor.
  */
 import XLSX from "xlsx";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const defaultXlsx = "D:/Baogia/baogia.xlsx";
 const xlsxPath = process.argv[2] || defaultXlsx;
-const outPath = path.join(root, "src/data/seed-materials.json");
+const outPath = path.join(root, "supabase/.seed-cache.json");
 
 const uuid = () => crypto.randomUUID();
 
@@ -151,6 +154,33 @@ const priceHistory = [];
 const now = new Date().toISOString();
 const perSheet = {};
 let skipped = 0;
+/** Unique product-code prefixes per supplier (avoids PHO-0001 collision). */
+const usedPrefixes = new Set();
+const supplierPrefix = new Map();
+const supplierMaterialCount = new Map();
+
+function makeSupplierPrefix(name) {
+  const cleaned =
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "d")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "") || "SUP";
+  for (let len = 3; len <= Math.min(8, cleaned.length); len++) {
+    const p = cleaned.slice(0, len);
+    if (!usedPrefixes.has(p)) {
+      usedPrefixes.add(p);
+      return p;
+    }
+  }
+  const base = cleaned.slice(0, 3) || "SUP";
+  let i = 2;
+  while (usedPrefixes.has(`${base}${i}`)) i++;
+  const p = `${base}${i}`;
+  usedPrefixes.add(p);
+  return p;
+}
 
 for (const sheetName of wb.SheetNames) {
   if (skipSheets.has(sheetName.trim())) continue;
@@ -179,9 +209,11 @@ for (const sheetName of wb.SheetNames) {
       createdAt: now,
       deletedAt: null,
     });
+    supplierPrefix.set(supplierName, makeSupplierPrefix(supplierName));
+    supplierMaterialCount.set(supplierName, 0);
   }
   const supplier = suppliersMap.get(supplierName);
-  let count = 0;
+  const prefix = supplierPrefix.get(supplierName);
 
   for (let r = hi + 1; r < rows.length; r++) {
     const row = rows[r];
@@ -232,13 +264,9 @@ for (const sheetName of wb.SheetNames) {
     }
 
     const id = uuid();
-    const productCode =
-      (supplierName
-        .slice(0, 3)
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "") || "SUP") +
-      "-" +
-      String(count + 1).padStart(4, "0");
+    const n = supplierMaterialCount.get(supplierName) + 1;
+    supplierMaterialCount.set(supplierName, n);
+    const productCode = `${prefix}-${String(n).padStart(4, "0")}`;
 
     materials.push({
       id,
@@ -262,10 +290,10 @@ for (const sheetName of wb.SheetNames) {
       createdAt: now,
       updatedBy: null,
     });
-    count++;
   }
   perSheet[sheetName] = {
-    materials: count,
+    materials: supplierMaterialCount.get(supplierName) ?? 0,
+    prefix: supplierPrefix.get(supplierName),
     priceCols: cols.prices.map((p) => p.label),
   };
 }
@@ -283,10 +311,21 @@ const seed = {
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(seed, null, 2), "utf8");
+
+const exportResult = spawnSync(
+  process.execPath,
+  [path.join(root, "scripts/export-seed-sql.mjs"), outPath],
+  { stdio: "inherit", cwd: root },
+);
+if (exportResult.status !== 0) {
+  process.exit(exportResult.status ?? 1);
+}
+
 console.log(
   JSON.stringify(
     {
-      outPath,
+      cachePath: outPath,
+      seedSql: path.join(root, "supabase/seed.sql"),
       totalMaterials: materials.length,
       suppliers: suppliersMap.size,
       categories: categoriesMap.size,

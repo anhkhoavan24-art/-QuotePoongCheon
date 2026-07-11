@@ -1,7 +1,9 @@
 /**
- * Export src/data/seed-materials.json → supabase/seed.sql (INSERT statements)
- * Usage: node scripts/export-seed-sql.mjs
+ * Export seed JSON → supabase/seed.sql (INSERT statements).
+ * Usage:
+ *   node scripts/export-seed-sql.mjs [path-to-seed.json]
  *
+ * Default input: supabase/.seed-cache.json (gitignored; produced by import:baogia).
  * Run AFTER applying migrations. Does not create users/profiles.
  */
 import fs from "node:fs";
@@ -9,18 +11,51 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const seed = JSON.parse(
-  fs.readFileSync(path.join(root, "src/data/seed-materials.json"), "utf8"),
-);
+const inputPath =
+  process.argv[2] || path.join(root, "supabase/.seed-cache.json");
 const out = path.join(root, "supabase/seed.sql");
+
+if (!fs.existsSync(inputPath)) {
+  console.error(
+    `Seed JSON not found: ${inputPath}\nRun: npm run import:baogia -- path/to/baogia.xlsx`,
+  );
+  process.exit(1);
+}
+
+const seed = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 
 function esc(s) {
   if (s == null) return "NULL";
   return `'${String(s).replace(/'/g, "''")}'`;
 }
 
+/** Ensure product codes are unique case-insensitively (DB unique index). */
+function ensureUniqueProductCodes(materials) {
+  const seen = new Set();
+  let fixed = 0;
+  for (const m of materials) {
+    let code = String(m.productCode ?? "").trim() || "MAT-0000";
+    let key = code.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      m.productCode = code;
+      continue;
+    }
+    let n = 1;
+    while (seen.has(`${code}-${n}`.toLowerCase())) n++;
+    code = `${code}-${n}`;
+    m.productCode = code;
+    seen.add(code.toLowerCase());
+    fixed++;
+  }
+  if (fixed) console.warn(`Fixed ${fixed} duplicate product_code values`);
+  return materials;
+}
+
+ensureUniqueProductCodes(seed.materials ?? []);
+
 const lines = [];
-lines.push("-- Auto-generated from seed-materials.json");
+lines.push("-- Auto-generated seed (do not edit by hand)");
 lines.push("-- Apply after 20260711000000_init.sql");
 lines.push("BEGIN;");
 lines.push("");

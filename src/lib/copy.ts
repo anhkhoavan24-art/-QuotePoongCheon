@@ -84,8 +84,6 @@ export const copy = {
     successDelete: "Đã ẩn.",
     successPrice: "Đã cập nhật giá.",
     viewHistory: "Lịch sử giá",
-    resetSeed: "Nạp lại seed Excel",
-    resetSeedHint: "Xóa dữ liệu local và nạp lại từ seed (chỉ môi trường dev).",
   },
   auth: {
     loginTitle: "Đăng nhập quản trị",
@@ -93,8 +91,8 @@ export const copy = {
     password: "Mật khẩu",
     submit: "Đăng nhập",
     requiredForEdit: "Cần đăng nhập admin để sửa giá hoặc thêm vật tư.",
-    mockHint:
-      "Demo local: dùng email bất kỳ + mật khẩu bất kỳ để vào quyền admin.",
+    supabaseHint:
+      "Đăng nhập bằng tài khoản Supabase Auth (role admin để quản trị).",
     invalid: "Email hoặc mật khẩu không hợp lệ.",
   },
   common: {

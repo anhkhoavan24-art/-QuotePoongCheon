@@ -27,3 +27,6 @@ dist-ssr
 *.sw?
 coverage
 
+# Transient Excel import cache (not committed; seed.sql is the source for Supabase)
+supabase/.seed-cache.json
+

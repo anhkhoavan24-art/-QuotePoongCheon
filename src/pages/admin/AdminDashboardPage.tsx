@@ -3,10 +3,8 @@ import { Link } from "react-router-dom";
 import { Package, Factory, Tags, Ruler } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { dataSource } from "@/lib/data";
-import { resetLocalDbFromSeed } from "@/lib/data/local-db";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import type { Counts, MaterialWithRelations, PriceHistory } from "@/lib/domain";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -43,7 +41,6 @@ export function AdminDashboardPage() {
   const [recent, setRecent] = useState<
     { history: PriceHistory; material: MaterialWithRelations | null }[]
   >([]);
-  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +63,7 @@ export function AdminDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [tick]);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -128,7 +125,7 @@ export function AdminDashboardPage() {
         <CardHeader>
           <CardTitle>{copy.admin.recentChanges}</CardTitle>
           <CardDescription>
-            10 thay đổi / import giá gần nhất (local)
+            10 thay đổi giá gần nhất (Supabase)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -165,29 +162,6 @@ export function AdminDashboardPage() {
           )}
         </CardContent>
       </Card>
-
-      {import.meta.env.DEV &&
-      (import.meta.env.VITE_DATA_SOURCE as string | undefined) !==
-        "supabase" ? (
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle className="text-base">{copy.admin.resetSeed}</CardTitle>
-            <CardDescription>{copy.admin.resetSeedHint}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                resetLocalDbFromSeed();
-                setTick((t) => t + 1);
-              }}
-            >
-              {copy.admin.resetSeed}
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }
