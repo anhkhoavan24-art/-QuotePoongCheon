@@ -1,32 +1,65 @@
-import { Button } from "@/components/ui/button";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "@/lib/auth";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
+import { AdminLayout } from "@/components/layout/AdminLayout";
+import { CatalogPage } from "@/pages/CatalogPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
+import { AdminPlaceholderPage } from "@/pages/admin/AdminPlaceholderPage";
 import { copy } from "@/lib/copy";
 
-/**
- * PR1 scaffold smoke screen.
- * PR2 will replace this with routes, catalog shell, and admin layout.
- */
 export default function App() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
-      <div className="max-w-lg space-y-3 text-center">
-        <p className="text-sm font-medium text-muted-foreground">
-          {copy.app.tagline}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {copy.app.name}
-        </h1>
-        <p className="text-muted-foreground">
-          Scaffold PR1 sẵn sàng: React + Vite + TypeScript + Tailwind +
-          shadcn/ui. Catalog xem giá không cần đăng nhập; admin login để sửa
-          giá.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button type="button">{copy.catalog.title}</Button>
-        <Button type="button" variant="outline">
-          {copy.admin.login}
-        </Button>
-      </div>
-    </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <AdminLayout />
+              </RequireAdmin>
+            }
+          >
+            <Route index element={<AdminDashboardPage />} />
+            <Route
+              path="materials"
+              element={
+                <AdminPlaceholderPage title={copy.admin.materials} />
+              }
+            />
+            <Route
+              path="materials/:id/history"
+              element={
+                <AdminPlaceholderPage title={copy.admin.priceHistory} />
+              }
+            />
+            <Route
+              path="suppliers"
+              element={
+                <AdminPlaceholderPage title={copy.admin.suppliers} />
+              }
+            />
+            <Route
+              path="categories"
+              element={
+                <AdminPlaceholderPage title={copy.admin.categories} />
+              }
+            />
+            <Route
+              path="units"
+              element={<AdminPlaceholderPage title={copy.admin.units} />}
+            />
+          </Route>
+
+          <Route path="/home" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

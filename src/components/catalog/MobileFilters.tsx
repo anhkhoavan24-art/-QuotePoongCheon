@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+  SheetClose,
+} from "@/components/ui/sheet";
+import { copy } from "@/lib/copy";
+import {
+  FilterPanel,
+  type FilterOption,
+} from "@/components/catalog/FilterPanel";
+
+type MobileFiltersProps = {
+  categories: FilterOption[];
+  suppliers: FilterOption[];
+  categoryId: string | null;
+  supplierId: string | null;
+  onCategoryChange: (id: string | null) => void;
+  onSupplierChange: (id: string | null) => void;
+};
+
+export function MobileFilters({
+  categories,
+  suppliers,
+  categoryId,
+  supplierId,
+  onCategoryChange,
+  onSupplierChange,
+}: MobileFiltersProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="lg:hidden"
+            aria-label={copy.catalog.openFilters}
+          />
+        }
+      >
+        <SlidersHorizontal data-icon="inline-start" />
+        {copy.catalog.filters}
+      </SheetTrigger>
+      <SheetContent side="left" className="flex w-[min(100%,20rem)] flex-col gap-0 p-0">
+        <SheetHeader className="border-b border-border px-4 py-3">
+          <SheetTitle>{copy.catalog.filters}</SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          <FilterPanel
+            categories={categories}
+            suppliers={suppliers}
+            categoryId={categoryId}
+            supplierId={supplierId}
+            onCategoryChange={onCategoryChange}
+            onSupplierChange={onSupplierChange}
+          />
+        </div>
+        <SheetFooter className="border-t border-border p-4">
+          <SheetClose render={<Button type="button" className="w-full" />}>
+            {copy.catalog.applyFilters}
+          </SheetClose>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}

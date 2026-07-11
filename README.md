@@ -37,17 +37,30 @@ Mở URL Vite in ra (thường `http://localhost:5173`).
 | `npm test` | Vitest (một lần) |
 | `npm run test:watch` | Vitest watch |
 
-## Cấu trúc (PR1)
+## Cấu trúc
 
 ```
 src/
-  components/ui/   # shadcn components
+  components/
+    ui/            # shadcn
+    layout/        # Header, StatsBar, AdminLayout
+    catalog/       # Filter, Sort, Mobile Sheet
+    auth/          # RequireAdmin
+  pages/           # Catalog, Login, Admin placeholders
   lib/
     copy.ts        # Chuỗi UI tiếng Việt
-    utils.ts       # cn() helper
-  test/setup.ts
-  App.tsx
+    auth.tsx       # Mock auth (PR2); Supabase ở PR7
+    utils.ts
+  App.tsx          # Routes
 ```
+
+## Routes
+
+| Path | Ai | Mô tả |
+|------|-----|--------|
+| `/` | Public | Catalog tra cứu (không login) |
+| `/login` | — | Đăng nhập admin (mock: email+mật khẩu bất kỳ) |
+| `/admin/**` | Admin | Quản trị (cần login) |
 
 ## Tài liệu thiết kế
 
@@ -62,7 +75,6 @@ Xem [`DESIGN.md`](./DESIGN.md) (architecture, data model, PR plan).
 
 ## Tiếp theo
 
-- **PR2:** App shell + routes (catalog / login / admin)  
 - **PR3:** Domain + LocalAdapter + seed  
-- **PR4:** Catalog UX đầy đủ  
-- **PR5+:** Admin + Supabase + deploy  
+- **PR4:** Catalog UX đầy đủ (search/filter/cards)  
+- **PR5+:** Admin CRUD + Supabase + deploy  
