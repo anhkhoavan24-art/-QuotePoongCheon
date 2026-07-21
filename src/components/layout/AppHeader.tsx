@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import { LogIn, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
 
 type AppHeaderProps = {
-  /** Optional trailing slot (e.g. search on catalog). */
+  /** Main catalog search or another primary header control. */
   children?: React.ReactNode;
 };
 
@@ -14,54 +15,61 @@ export function AppHeader({ children }: AppHeaderProps) {
   const navigate = useNavigate();
 
   return (
-    <header className="border-b border-border bg-card">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/"
-            className="flex min-w-0 flex-col gap-0.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="truncate text-lg font-semibold tracking-tight text-foreground">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_minmax(20rem,1fr)_auto] lg:gap-6">
+        <Link
+          to="/"
+          className="flex min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <BrandLogo className="size-10" />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
               {copy.app.name}
             </span>
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="hidden truncate text-xs text-muted-foreground sm:block">
               {copy.app.tagline}
             </span>
-          </Link>
+          </span>
+        </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {isAdmin ? (
-              <>
-                <Button variant="outline" size="sm" render={<Link to="/admin" />}>
-                  <Shield data-icon="inline-start" />
-                  {copy.admin.title}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={() => {
-                    void logout().then(() => navigate("/"));
-                  }}
-                >
-                  <LogOut data-icon="inline-start" />
-                  {copy.admin.logout}
-                </Button>
-                {user ? (
-                  <span className="hidden text-xs text-muted-foreground sm:inline">
-                    {user.email}
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              <Button variant="outline" size="sm" render={<Link to="/login" />}>
-                <LogIn data-icon="inline-start" />
-                {copy.admin.login}
-              </Button>
-            )}
+        {children ? (
+          <div className="order-last col-span-2 w-full lg:order-none lg:col-span-1">
+            {children}
           </div>
+        ) : null}
+
+        <div className="flex items-center justify-end gap-1 sm:gap-2">
+          {isAdmin ? (
+            <>
+              <Button variant="outline" size="sm" render={<Link to="/admin" />}>
+                <Shield data-icon="inline-start" />
+                <span className="hidden sm:inline">{copy.admin.title}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                title={copy.admin.logout}
+                onClick={() => {
+                  void logout().then(() => navigate("/"));
+                }}
+              >
+                <LogOut />
+                <span className="sr-only">{copy.admin.logout}</span>
+              </Button>
+              {user ? (
+                <span className="hidden max-w-44 truncate text-xs text-muted-foreground xl:inline">
+                  {user.email}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <Button variant="outline" size="sm" render={<Link to="/login" />}>
+              <LogIn data-icon="inline-start" />
+              <span className="hidden sm:inline">{copy.admin.login}</span>
+            </Button>
+          )}
         </div>
-        {children ? <div className="w-full">{children}</div> : null}
       </div>
     </header>
   );

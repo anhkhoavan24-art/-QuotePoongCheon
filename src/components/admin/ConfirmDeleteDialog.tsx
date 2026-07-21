@@ -1,12 +1,16 @@
+import { TriangleAlert } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { copy } from "@/lib/copy";
 
 type ConfirmDeleteDialogProps = {
@@ -23,35 +27,36 @@ export function ConfirmDeleteDialog({
   onOpenChange,
   title = copy.admin.delete,
   description,
-  pending,
+  pending = false,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={() => onOpenChange(false)}
-          >
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogMedia>
+            <TriangleAlert />
+          </AlertDialogMedia>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>
             {copy.admin.cancel}
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             type="button"
             variant="destructive"
             disabled={pending}
             onClick={() => void onConfirm()}
           >
-            {pending ? copy.common.loading : copy.admin.hide}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {pending ? (
+              <Spinner data-icon="inline-start" aria-label={copy.common.loading} />
+            ) : null}
+            {copy.admin.hide}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

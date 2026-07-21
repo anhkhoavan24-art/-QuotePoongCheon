@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
-import { formatMoneyVnd } from "@/lib/format";
+import { formatMoneyVnd, parseMoneyVndInput } from "@/lib/format";
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
 import { dataSource } from "@/lib/data";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,10 +15,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 
 type UpdatePriceDialogProps = {
   open: boolean;
@@ -33,90 +47,114 @@ export function UpdatePriceDialog({
   const { user } = useAuth();
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (open && material) {
       setPrice(String(material.currentUnitPrice));
       setNote("");
-      setError(null);
+      setPriceError(null);
+      setSubmitError(null);
     }
   }, [open, material]);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
     if (!material) return;
-    const unitPrice = Number(price.replace(/,/g, "").trim());
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-      setError(copy.admin.priceInvalid);
+    const unitPrice = parseMoneyVndInput(price);
+    if (unitPrice === null) {
+      setPriceError(copy.admin.priceInvalid);
       return;
     }
+
     setPending(true);
-    setError(null);
+    setPriceError(null);
+    setSubmitError(null);
     try {
       await dataSource.materials.updatePrice(material.id, {
         unitPrice,
         note: note.trim() || null,
         updatedBy: user?.email ?? null,
       });
+      toast.success(copy.admin.successPrice);
       onSaved();
       onOpenChange(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : copy.common.error);
+    } catch (caughtError) {
+      const message =
+        caughtError instanceof Error ? caughtError.message : copy.common.error;
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setPending(false);
     }
   }
 
+  const pricePreview = parseMoneyVndInput(price);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{copy.admin.updatePrice}</DialogTitle>
-            <DialogDescription>
-              {material?.name ?? "—"}
-            </DialogDescription>
+            <DialogDescription>{material?.name ?? "—"}</DialogDescription>
           </DialogHeader>
 
-          <div className="mt-4 space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {copy.admin.currentPrice}:{" "}
-              <span className="font-semibold text-foreground tabular-nums">
-                {material
-                  ? formatMoneyVnd(material.currentUnitPrice)
-                  : "—"}
-              </span>
+          <div className="rounded-xl bg-muted p-3">
+            <p className="text-xs text-muted-foreground">
+              {copy.admin.currentPrice}
             </p>
-            <div className="space-y-2">
-              <Label htmlFor="new-price">{copy.admin.newPrice} (₫)</Label>
-              <Input
-                id="new-price"
-                inputMode="numeric"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="price-note">{copy.admin.priceNote}</Label>
+            <p className="text-xl font-semibold tabular-nums text-primary">
+              {material ? formatMoneyVnd(material.currentUnitPrice) : "—"}
+            </p>
+          </div>
+
+          <FieldGroup>
+            <Field data-invalid={Boolean(priceError)}>
+              <FieldLabel htmlFor="new-price">{copy.admin.newPrice} *</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="new-price"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  aria-invalid={Boolean(priceError)}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>₫</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+              {pricePreview !== null ? (
+                <FieldDescription>
+                  {copy.admin.pricePreview}: {formatMoneyVnd(pricePreview)}
+                </FieldDescription>
+              ) : null}
+              <FieldError>{priceError}</FieldError>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="price-note">{copy.admin.priceNote}</FieldLabel>
               <Textarea
                 id="price-note"
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={(event) => setNote(event.target.value)}
                 maxLength={500}
                 rows={3}
               />
-            </div>
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
+              <FieldDescription>{note.length}/500</FieldDescription>
+            </Field>
 
-          <DialogFooter className="mt-4">
+            {submitError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{submitError}</AlertDescription>
+              </Alert>
+            ) : null}
+          </FieldGroup>
+
+          <DialogFooter className="border-t border-border pt-4">
             <Button
               type="button"
               variant="outline"
@@ -126,7 +164,10 @@ export function UpdatePriceDialog({
               {copy.admin.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending ? copy.common.loading : copy.admin.savePrice}
+              {pending ? (
+                <Spinner data-icon="inline-start" aria-label={copy.common.loading} />
+              ) : null}
+              {copy.admin.savePrice}
             </Button>
           </DialogFooter>
         </form>

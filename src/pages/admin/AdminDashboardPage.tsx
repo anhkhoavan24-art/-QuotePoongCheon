@@ -1,39 +1,49 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Package, Factory, Tags, Ruler } from "lucide-react";
+import {
+  ArrowRight,
+  Factory,
+  Package,
+  Ruler,
+  Tags,
+  TrendingUp,
+} from "lucide-react";
 import { copy } from "@/lib/copy";
 import { dataSource } from "@/lib/data";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import type { Counts, MaterialWithRelations, PriceHistory } from "@/lib/domain";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const LINKS = [
-  {
-    to: "/admin/materials",
-    title: copy.admin.materials,
-    icon: Package,
-  },
-  {
-    to: "/admin/suppliers",
-    title: copy.admin.suppliers,
-    icon: Factory,
-  },
-  {
-    to: "/admin/categories",
-    title: copy.admin.categories,
-    icon: Tags,
-  },
-  {
-    to: "/admin/units",
-    title: copy.admin.units,
-    icon: Ruler,
-  },
+  { to: "/admin/materials", title: copy.admin.materials, icon: Package },
+  { to: "/admin/suppliers", title: copy.admin.suppliers, icon: Factory },
+  { to: "/admin/categories", title: copy.admin.categories, icon: Tags },
+  { to: "/admin/units", title: copy.admin.units, icon: Ruler },
+] as const;
+
+const STATS = [
+  { key: "materials", label: copy.catalog.statsItems, icon: Package },
+  { key: "suppliers", label: copy.catalog.statsSuppliers, icon: Factory },
+  { key: "categories", label: copy.admin.categories, icon: Tags },
+  { key: "units", label: copy.admin.units, icon: Ruler },
 ] as const;
 
 export function AdminDashboardPage() {
@@ -41,24 +51,34 @@ export function AdminDashboardPage() {
   const [recent, setRecent] = useState<
     { history: PriceHistory; material: MaterialWithRelations | null }[]
   >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [c, hist, materials] = await Promise.all([
-        dataSource.materials.counts(),
-        dataSource.materials.recentPriceChanges(10),
-        dataSource.materials.listWithRelations(),
-      ]);
-      if (cancelled) return;
-      setCounts(c);
-      const byId = new Map(materials.map((m) => [m.id, m]));
-      setRecent(
-        hist.map((h) => ({
-          history: h,
-          material: byId.get(h.materialId) ?? null,
-        })),
-      );
+      try {
+        setLoading(true);
+        const [nextCounts, history, materials] = await Promise.all([
+          dataSource.materials.counts(),
+          dataSource.materials.recentPriceChanges(10),
+          dataSource.materials.listWithRelations(),
+        ]);
+        if (cancelled) return;
+        const byId = new Map(materials.map((material) => [material.id, material]));
+        setCounts(nextCounts);
+        setRecent(
+          history.map((item) => ({
+            history: item,
+            material: byId.get(item.materialId) ?? null,
+          })),
+        );
+        setError(null);
+      } catch {
+        if (!cancelled) setError(copy.common.error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -66,102 +86,145 @@ export function AdminDashboardPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+          {copy.admin.overview}
+        </p>
+        <h2 className="text-2xl font-semibold tracking-tight">
           {copy.admin.dashboard}
         </h2>
-        <p className="text-sm text-muted-foreground">{copy.admin.navHint}</p>
+        <p className="text-sm text-muted-foreground">
+          {copy.admin.dashboardDescription}
+        </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: copy.catalog.statsItems,
-            value: counts?.materials ?? 0,
-          },
-          {
-            label: copy.catalog.statsSuppliers,
-            value: counts?.suppliers ?? 0,
-          },
-          {
-            label: copy.admin.categories,
-            value: counts?.categories ?? 0,
-          },
-          {
-            label: copy.admin.units,
-            value: counts?.units ?? 0,
-          },
-        ].map((stat) => (
-          <Card key={stat.label} size="sm">
+      {error ? (
+        <Alert variant="destructive">
+          <TrendingUp />
+          <AlertTitle>{copy.admin.dashboardError}</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {STATS.map(({ key, label, icon: Icon }) => (
+          <Card key={key}>
             <CardHeader>
-              <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {stat.value.toLocaleString("vi-VN")}
+              <CardDescription>{label}</CardDescription>
+              <CardTitle>
+                {loading ? (
+                  <Skeleton className="h-8 w-20" />
+                ) : (
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {(counts?.[key] ?? 0).toLocaleString("vi-VN")}
+                  </span>
+                )}
               </CardTitle>
+              <CardAction>
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+              </CardAction>
             </CardHeader>
           </Card>
         ))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {LINKS.map(({ to, title, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Card size="sm" className="transition-colors hover:bg-muted/40">
-              <CardHeader className="flex flex-row items-center gap-3 space-y-0">
-                <Icon className="size-5 text-muted-foreground" aria-hidden />
-                <CardTitle>{title}</CardTitle>
-              </CardHeader>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>{copy.admin.recentChanges}</CardTitle>
+            <CardDescription>{copy.admin.recentDescription}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex flex-col gap-4">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <div key={index} className="flex items-center justify-between gap-4">
+                    <div className="flex flex-1 flex-col gap-2">
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="h-3 w-1/3" />
+                    </div>
+                    <Skeleton className="h-6 w-24" />
+                  </div>
+                ))}
+              </div>
+            ) : recent.length === 0 ? (
+              <Empty className="min-h-64">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <TrendingUp />
+                  </EmptyMedia>
+                  <EmptyTitle>{copy.admin.noRecentChanges}</EmptyTitle>
+                  <EmptyDescription>{copy.admin.emptyList}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <ScrollArea className="h-[26rem] pr-3">
+                <div className="flex flex-col">
+                  {recent.map(({ history, material }, index) => (
+                    <Fragment key={history.id}>
+                      <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-accent" />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">
+                              {material?.name ?? history.materialId}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {history.note ?? copy.admin.noNote}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-semibold tabular-nums text-primary">
+                            {formatMoneyVnd(history.unitPrice)}
+                          </p>
+                          <p className="text-xs tabular-nums text-muted-foreground">
+                            {formatDateTimeVi(history.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                      {index < recent.length - 1 ? <Separator /> : null}
+                    </Fragment>
+                  ))}
+                </div>
+              </ScrollArea>
+            )}
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{copy.admin.recentChanges}</CardTitle>
-          <CardDescription>
-            10 thay đổi giá gần nhất (Supabase)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {copy.admin.emptyList}
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {recent.map(({ history, material }) => (
-                <li
-                  key={history.id}
-                  className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">
-                      {material?.name ?? history.materialId}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {history.note ?? "—"}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold tabular-nums">
-                      {formatMoneyVnd(history.unitPrice)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTimeVi(history.createdAt)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{copy.admin.quickActions}</CardTitle>
+            <CardDescription>{copy.admin.quickActionsDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+            {LINKS.map(({ to, title, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                        <Icon className="size-4" aria-hidden />
+                      </span>
+                      {title}
+                    </CardTitle>
+                    <CardAction>
+                      <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                    </CardAction>
+                  </CardHeader>
+                </Card>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

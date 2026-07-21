@@ -1,15 +1,17 @@
 # QuotePoongCheon — Design Document  
 ## Ứng dụng web báo giá vật tư / Company Materials Quotation Web App
 
+> **Implementation status — 2026-07-21:** Tài liệu này lưu lại thiết kế và quyết định ban đầu. Trạng thái sản phẩm hiện hành được mô tả trong [`README.md`](./README.md) và [`docs/FEATURES.md`](./docs/FEATURES.md). Mã nguồn hiện dùng Supabase trực tiếp qua repository layer, React Router 7, React 19, pagination client-side và lazy-loading theo route; các đề xuất LocalAdapter, TanStack Query, React Hook Form/Zod và `VITE_DATA_SOURCE` bên dưới không được triển khai.
+
 | Field | Value |
 |--------|--------|
 | **Document** | QuotePoongCheon Technical Design |
 | **Author** | _(TBD)_ |
-| **Date** | 2026-07-11 |
-| **Status** | Draft (Revision 2 — integrity / create RPC) |
+| **Date** | 2026-07-21 |
+| **Status** | Implemented; retained as architecture history |
 | **Repo** | https://github.com/anhkhoavan24-art/-QuotePoongCheon.git |
-| **Local path** | `C:\Users\User\OneDrive\Desktop\-QuotePoongCheon` |
-| **Stack** | ReactJS + Vite + Tailwind CSS + shadcn/ui |
+| **Local path** | `D:\-QuotePoongCheon` |
+| **Stack** | React 19 + Vite 8 + Tailwind CSS 4 + shadcn/ui Base UI |
 | **Language (UI)** | Tiếng Việt (primary); strings centralized in `src/lib/copy.ts` |
 | **Node** | **20 LTS** (pin in README + `.nvmrc`) |
 
@@ -1653,7 +1655,7 @@ Feature flags: `VITE_DATA_SOURCE`, `VITE_REQUIRE_LOGIN`, `VITE_ENABLE_ADMIN` (lo
 
 ### Still open (non-blocking MVP)
 
-- Brand color / logo chính thức?
+- Brand color và logo chính thức đã được áp dụng; asset nằm tại `public/poongcheon-logo.jfif`.
 - Có bật `VITE_REQUIRE_LOGIN=true` sau khi ship nội bộ công khai URL?
 - Prefer promote multi-offer earlier than phase-2?
 

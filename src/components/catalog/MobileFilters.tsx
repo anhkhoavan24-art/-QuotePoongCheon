@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
+  SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-  SheetFooter,
-  SheetClose,
 } from "@/components/ui/sheet";
 import { copy } from "@/lib/copy";
 import {
@@ -23,6 +25,7 @@ type MobileFiltersProps = {
   supplierId: string | null;
   onCategoryChange: (id: string | null) => void;
   onSupplierChange: (id: string | null) => void;
+  onReset: () => void;
 };
 
 export function MobileFilters({
@@ -32,8 +35,10 @@ export function MobileFilters({
   supplierId,
   onCategoryChange,
   onSupplierChange,
+  onReset,
 }: MobileFiltersProps) {
   const [open, setOpen] = useState(false);
+  const activeCount = Number(categoryId !== null) + Number(supplierId !== null);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -50,12 +55,17 @@ export function MobileFilters({
       >
         <SlidersHorizontal data-icon="inline-start" />
         {copy.catalog.filters}
+        {activeCount > 0 ? <Badge variant="secondary">{activeCount}</Badge> : null}
       </SheetTrigger>
-      <SheetContent side="left" className="flex w-[min(100%,20rem)] flex-col gap-0 p-0">
+      <SheetContent
+        side="left"
+        className="flex w-[min(100%,22rem)] flex-col gap-0 p-0"
+      >
         <SheetHeader className="border-b border-border px-4 py-3">
           <SheetTitle>{copy.catalog.filters}</SheetTitle>
+          <SheetDescription>{copy.catalog.filterDescription}</SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto px-4 py-4">
+        <div className="flex-1 overflow-y-auto p-4">
           <FilterPanel
             categories={categories}
             suppliers={suppliers}
@@ -63,10 +73,17 @@ export function MobileFilters({
             supplierId={supplierId}
             onCategoryChange={onCategoryChange}
             onSupplierChange={onSupplierChange}
+            onReset={onReset}
           />
         </div>
-        <SheetFooter className="border-t border-border p-4">
-          <SheetClose render={<Button type="button" className="w-full" />}>
+        <SheetFooter className="border-t border-border p-4 sm:flex-row">
+          {activeCount > 0 ? (
+            <Button type="button" variant="outline" onClick={onReset}>
+              <RotateCcw data-icon="inline-start" />
+              {copy.catalog.clearFilters}
+            </Button>
+          ) : null}
+          <SheetClose render={<Button type="button" className="flex-1" />}>
             {copy.catalog.applyFilters}
           </SheetClose>
         </SheetFooter>

@@ -1,16 +1,45 @@
-import { NavLink, Outlet, Link } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Package,
-  Factory,
-  Tags,
-  Ruler,
   ArrowLeft,
+  ChevronsUpDown,
+  Factory,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Ruler,
+  Tags,
 } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const NAV = [
   { to: "/admin", end: true, label: copy.admin.dashboard, icon: LayoutDashboard },
@@ -20,68 +49,138 @@ const NAV = [
   { to: "/admin/units", end: false, label: copy.admin.units, icon: Ruler },
 ] as const;
 
+function isRouteActive(pathname: string, to: string, end: boolean) {
+  return end ? pathname === to : pathname.startsWith(to);
+}
+
 export function AdminLayout() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const currentPage =
+    NAV.find((item) => isRouteActive(pathname, item.to, item.end))?.label ??
+    copy.admin.title;
+  const avatarLabel = user?.email?.slice(0, 2).toUpperCase() ?? "AD";
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div>
-            <p className="text-xs text-muted-foreground">{copy.app.name}</p>
-            <h1 className="text-lg font-semibold tracking-tight">
-              {copy.admin.title}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {user ? (
-              <span className="text-xs text-muted-foreground">{user.email}</span>
-            ) : null}
-            <Button variant="outline" size="sm" render={<Link to="/" />}>
-              <ArrowLeft data-icon="inline-start" />
-              {copy.admin.backToCatalog}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              onClick={() => void logout()}
-            >
-              {copy.admin.logout}
-            </Button>
-          </div>
-        </div>
-      </header>
+    <TooltipProvider>
+      <SidebarProvider>
+        <Sidebar collapsible="icon">
+          <SidebarHeader>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  size="lg"
+                  tooltip={copy.app.name}
+                  render={<Link to="/admin" />}
+                >
+                  <BrandLogo className="size-8 rounded-lg" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-semibold">{copy.app.name}</span>
+                    <span className="truncate text-xs text-sidebar-foreground/70">
+                      {copy.admin.title}
+                    </span>
+                  </span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
-        <nav
-          className="flex shrink-0 flex-row gap-1 overflow-x-auto lg:w-52 lg:flex-col lg:overflow-visible"
-          aria-label={copy.admin.title}
-        >
-          {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cn(
-                  "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors",
-                  isActive
-                    ? "bg-secondary font-medium text-secondary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )
-              }
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>{copy.admin.navigation}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {NAV.map(({ to, end, label, icon: Icon }) => {
+                    const active = isRouteActive(pathname, to, end);
+                    return (
+                      <SidebarMenuItem key={to}>
+                        <SidebarMenuButton
+                          tooltip={label}
+                          isActive={active}
+                          render={<Link to={to} />}
+                        >
+                          <Icon />
+                          <span>{label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
 
-        <main className="min-w-0 flex-1">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={copy.admin.backToCatalog}
+                  render={<Link to="/" />}
+                >
+                  <ArrowLeft />
+                  <span>{copy.admin.backToCatalog}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+          <SidebarRail />
+        </Sidebar>
+
+        <SidebarInset>
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <SidebarTrigger title={copy.admin.toggleNavigation} />
+              <Separator orientation="vertical" className="h-5" />
+              <div className="min-w-0">
+                <p className="truncate text-xs text-muted-foreground">
+                  {copy.admin.title}
+                </p>
+                <h1 className="truncate text-sm font-semibold sm:text-base">
+                  {currentPage}
+                </h1>
+              </div>
+            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button type="button" variant="ghost" className="max-w-64" />}
+              >
+                <Avatar size="sm">
+                  <AvatarFallback>{avatarLabel}</AvatarFallback>
+                </Avatar>
+                <span className="hidden truncate text-sm sm:inline">
+                  {user?.email ?? copy.admin.title}
+                </span>
+                <ChevronsUpDown data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    <span className="flex flex-col gap-0.5">
+                      <span>{copy.admin.account}</span>
+                      <span className="truncate font-normal text-foreground">
+                        {user?.email}
+                      </span>
+                    </span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem render={<Link to="/" />}>
+                    <ArrowLeft />
+                    {copy.admin.backToCatalog}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => void logout()}>
+                    <LogOut />
+                    {copy.admin.logout}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </header>
+
+          <div className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+            <Outlet />
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }

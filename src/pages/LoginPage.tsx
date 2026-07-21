@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { LockKeyhole } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { copy } from "@/lib/copy";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Card,
   CardContent,
@@ -12,6 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 
 type LocationState = { from?: string };
 
@@ -28,8 +33,8 @@ export function LoginPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-        {copy.common.loading}
+      <div className="flex min-h-svh items-center justify-center">
+        <Spinner aria-label={copy.common.loading} />
       </div>
     );
   }
@@ -38,74 +43,82 @@ export function LoginPage() {
     return <Navigate to={from} replace />;
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
     setError(null);
     setPending(true);
     try {
       await login(email, password);
+      toast.success(copy.auth.success);
       navigate(from, { replace: true });
     } catch {
       setError(copy.auth.invalid);
+      toast.error(copy.auth.invalid);
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>{copy.auth.loginTitle}</CardTitle>
-          <CardDescription>{copy.auth.requiredForEdit}</CardDescription>
-        </CardHeader>
-        <form onSubmit={onSubmit}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium">
-                {copy.auth.email}
-              </label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium">
-                {copy.auth.password}
-              </label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            {error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <p className="text-xs text-muted-foreground">{copy.auth.supabaseHint}</p>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-2 sm:flex-row sm:justify-between">
-            <Button variant="ghost" type="button" render={<Link to="/" />}>
-              {copy.app.home}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? copy.common.loading : copy.auth.submit}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
+    <div className="flex min-h-svh items-center justify-center bg-background px-4 py-8">
+      <div className="flex w-full max-w-md flex-col items-center gap-6">
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
+          <LockKeyhole className="size-5" aria-hidden />
+        </span>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>{copy.auth.loginTitle}</CardTitle>
+            <CardDescription>{copy.auth.requiredForEdit}</CardDescription>
+          </CardHeader>
+          <form onSubmit={onSubmit}>
+            <CardContent>
+              <FieldGroup>
+                <Field data-invalid={Boolean(error)}>
+                  <FieldLabel htmlFor="email">{copy.auth.email}</FieldLabel>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    required
+                  />
+                </Field>
+                <Field data-invalid={Boolean(error)}>
+                  <FieldLabel htmlFor="password">{copy.auth.password}</FieldLabel>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    required
+                  />
+                  <FieldError>{error}</FieldError>
+                </Field>
+                <Alert>
+                  <AlertDescription>{copy.auth.supabaseHint}</AlertDescription>
+                </Alert>
+              </FieldGroup>
+            </CardContent>
+            <CardFooter className="mt-4 justify-between gap-2">
+              <Button variant="ghost" type="button" render={<Link to="/" />}>
+                {copy.app.home}
+              </Button>
+              <Button type="submit" disabled={pending}>
+                {pending ? (
+                  <Spinner data-icon="inline-start" aria-label={copy.common.loading} />
+                ) : null}
+                {copy.auth.submit}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 }

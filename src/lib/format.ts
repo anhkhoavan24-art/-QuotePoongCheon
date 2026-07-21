@@ -19,6 +19,14 @@ export function formatMoneyVnd(amount: number): string {
   return moneyFmt.format(amount);
 }
 
+/** Parse a whole-number VND input that may contain Vietnamese separators. */
+export function parseMoneyVndInput(value: string): number | null {
+  const normalized = value.trim().replace(/[.,\s]/g, "");
+  if (!/^\d+$/.test(normalized)) return null;
+  const amount = Number(normalized);
+  return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+}
+
 /** Format timestamp as dd/MM/yyyy HH:mm (Asia/Ho_Chi_Minh). */
 export function formatDateTimeVi(iso: string): string {
   try {

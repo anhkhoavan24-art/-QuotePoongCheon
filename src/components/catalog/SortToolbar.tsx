@@ -1,6 +1,9 @@
+import { ArrowUpDown } from "lucide-react";
 import { copy } from "@/lib/copy";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group";
 
 export type SortKey =
   | "name_asc"
@@ -23,23 +26,28 @@ type SortToolbarProps = {
 export function SortToolbar({ value, onChange }: SortToolbarProps) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <span className="shrink-0 text-sm font-medium text-muted-foreground">
+      <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground">
+        <ArrowUpDown className="size-4" aria-hidden />
         {copy.catalog.sortLabel}
       </span>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={copy.catalog.sortLabel}>
-        {OPTIONS.map((opt) => (
-          <Button
-            key={opt.key}
-            type="button"
-            size="sm"
-            variant={value === opt.key ? "default" : "outline"}
-            className={cn(value === opt.key && "pointer-events-none")}
-            onClick={() => onChange(opt.key)}
-            aria-pressed={value === opt.key}
-          >
-            {opt.label}
-          </Button>
-        ))}
+      <div className="min-w-0 overflow-x-auto pb-1">
+        <ToggleGroup
+          value={[value]}
+          onValueChange={(next) => {
+            const selected = next[0] as SortKey | undefined;
+            if (selected) onChange(selected);
+          }}
+          variant="outline"
+          size="sm"
+          spacing={1}
+          aria-label={copy.catalog.sortLabel}
+        >
+          {OPTIONS.map((option) => (
+            <ToggleGroupItem key={option.key} value={option.key}>
+              {option.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
     </div>
   );
