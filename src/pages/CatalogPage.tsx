@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { StatsBar } from "@/components/layout/StatsBar";
+import { TetHeroArtwork } from "@/components/layout/TetDecorations";
 import { DataPagination } from "@/components/layout/DataPagination";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { MobileFilters } from "@/components/catalog/MobileFilters";
@@ -48,6 +49,7 @@ import { dataSource } from "@/lib/data";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { downloadMaterialsCsv } from "@/lib/export";
 import { filterAndSortMaterials, matchesMaterial } from "@/lib/search";
+import { useTet } from "@/lib/tet-context";
 import { cn } from "@/lib/utils";
 
 const CATALOG_PAGE_SIZE = 12;
@@ -79,6 +81,7 @@ function parsePage(raw: string | null): number {
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { enabled: tetEnabled } = useTet();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const catalogSectionRef = useRef<HTMLElement>(null);
   const lastWrittenParams = useRef(searchParams.toString());
@@ -339,25 +342,50 @@ export function CatalogPage() {
         id="main-content"
         className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:py-7"
       >
-        {/* Architectural Steel-Navy Hero Command Band */}
-        <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-hero px-5 py-6 text-hero-foreground shadow-md sm:px-7 sm:py-7">
-          <div
-            className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/35 opacity-60"
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-brand-accent/18 blur-3xl"
-            aria-hidden
-          />
+        {/* Architectural Hero Command Band (Tết Crimson-Gold / Steel-Navy) */}
+        <section
+          className={cn(
+            "relative overflow-hidden rounded-2xl border px-5 py-6 text-hero-foreground shadow-md sm:px-7 sm:py-7",
+            tetEnabled
+              ? "bg-tet-hero border-amber-400/25 shadow-lg"
+              : "border-white/10 bg-hero",
+          )}
+        >
+          {tetEnabled ? (
+            <TetHeroArtwork />
+          ) : (
+            <>
+              <div
+                className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/35 opacity-60"
+                aria-hidden
+              />
+              <div
+                className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-brand-accent/18 blur-3xl"
+                aria-hidden
+              />
+            </>
+          )}
           <div className="relative flex flex-col gap-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex max-w-xl flex-col gap-2">
-                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-xs font-medium text-hero-muted">
+                <div
+                  className={cn(
+                    "inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
+                    tetEnabled
+                      ? "border-amber-300/35 bg-amber-400/15 text-amber-100"
+                      : "border-white/15 bg-white/[0.07] text-hero-muted",
+                  )}
+                >
                   <span
-                    className="size-1.5 rounded-full bg-brand-accent"
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      tetEnabled ? "bg-amber-300" : "bg-brand-accent",
+                    )}
                     aria-hidden
                   />
-                  Công ty TNHH Poong Cheon Vina
+                  {tetEnabled
+                    ? "Chúc Mừng Năm Mới • An Khang Thịnh Vượng — Poong Cheon Vina"
+                    : "Công ty TNHH Poong Cheon Vina"}
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-hero-foreground sm:text-3xl">
                   {copy.catalog.title}

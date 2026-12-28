@@ -14,6 +14,8 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { formatQuoteSummary } from "@/lib/export";
+import { useTet } from "@/lib/tet-context";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +37,7 @@ export function MaterialDetailDialog({
   open,
   onOpenChange,
 }: MaterialDetailDialogProps) {
+  const { enabled: tetEnabled } = useTet();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedQuote, setCopiedQuote] = useState(false);
 
@@ -97,10 +100,22 @@ export function MaterialDetailDialog({
               </DialogDescription>
             </DialogHeader>
 
-            {/* Steel-Navy Price Highlight Band */}
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-hero p-4 text-hero-foreground shadow-sm">
+            {/* Price Highlight Band */}
+            <div
+              className={cn(
+                "relative overflow-hidden rounded-xl border p-4 text-hero-foreground shadow-sm",
+                tetEnabled
+                  ? "bg-tet-hero border-amber-400/25"
+                  : "border-white/10 bg-hero",
+              )}
+            >
               <div
-                className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/30 opacity-50"
+                className={cn(
+                  "pointer-events-none absolute inset-0",
+                  tetEnabled
+                    ? "bg-tet-lattice opacity-25"
+                    : "bg-blueprint-grid text-white/30 opacity-50",
+                )}
                 aria-hidden
               />
               <div className="relative flex flex-wrap items-end justify-between gap-3">

@@ -2,9 +2,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { LogIn, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { TetToggle } from "@/components/layout/TetToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
+import { useTet } from "@/lib/tet-context";
+import { cn } from "@/lib/utils";
 
 type AppHeaderProps = {
   /** Main catalog search or another primary header control. */
@@ -13,6 +16,7 @@ type AppHeaderProps = {
 
 export function AppHeader({ children }: AppHeaderProps) {
   const { user, isAdmin, logout } = useAuth();
+  const { enabled: tetEnabled } = useTet();
   const navigate = useNavigate();
 
   return (
@@ -23,7 +27,20 @@ export function AppHeader({ children }: AppHeaderProps) {
       >
         {copy.catalog.skipToContent}
       </a>
-      <header className="sticky top-0 z-40 border-t-2 border-t-brand-accent border-b border-b-border/80 bg-card/88 shadow-xs backdrop-blur-md">
+      <header
+        className={cn(
+          "sticky top-0 z-40 border-b border-b-border/80 bg-card/88 shadow-xs backdrop-blur-md",
+          tetEnabled
+            ? "border-t-0"
+            : "border-t-2 border-t-brand-accent",
+        )}
+      >
+        {tetEnabled ? (
+          <div
+            className="h-1 w-full bg-gradient-to-r from-red-800 via-amber-400 to-red-800"
+            aria-hidden
+          />
+        ) : null}
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-6 lg:grid-cols-[auto_minmax(22rem,1fr)_auto] lg:gap-6">
           <Link
             to="/"
@@ -47,6 +64,7 @@ export function AppHeader({ children }: AppHeaderProps) {
           ) : null}
 
           <div className="flex items-center justify-end gap-1.5">
+            <TetToggle />
             <ThemeToggle />
             {isAdmin ? (
               <>

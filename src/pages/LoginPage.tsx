@@ -3,8 +3,12 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { TetHeroArtwork } from "@/components/layout/TetDecorations";
+import { TetToggle } from "@/components/layout/TetToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useAuth } from "@/lib/auth";
+import { useTet } from "@/lib/tet-context";
+import { cn } from "@/lib/utils";
 import { copy } from "@/lib/copy";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,6 +21,7 @@ type LocationState = { from?: string };
 
 export function LoginPage() {
   const { isAdmin, login, requestPasswordReset, loading } = useAuth();
+  const { enabled: tetEnabled } = useTet();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as LocationState | null)?.from ?? "/admin";
@@ -83,17 +88,29 @@ export function LoginPage() {
         className="bg-blueprint-grid pointer-events-none absolute inset-0 text-foreground/20 opacity-50"
         aria-hidden
       />
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-1">
+        <TetToggle />
         <ThemeToggle />
       </div>
 
       <Card className="relative z-10 w-full max-w-md overflow-hidden border-border/80 pt-0 shadow-lg">
-        {/* Industrial Navy Brand Header */}
-        <div className="relative overflow-hidden border-b border-white/10 bg-hero px-6 py-6 text-hero-foreground">
-          <div
-            className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/30 opacity-50"
-            aria-hidden
-          />
+        {/* Brand Header (Tết Crimson-Gold / Steel-Navy) */}
+        <div
+          className={cn(
+            "relative overflow-hidden border-b px-6 py-6 text-hero-foreground",
+            tetEnabled
+              ? "bg-tet-hero border-amber-400/25"
+              : "border-white/10 bg-hero",
+          )}
+        >
+          {tetEnabled ? (
+            <TetHeroArtwork />
+          ) : (
+            <div
+              className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/30 opacity-50"
+              aria-hidden
+            />
+          )}
           <div className="relative flex items-center gap-3.5">
             <BrandLogo className="size-12 rounded-xl border-white/15 bg-white shadow-md" />
             <div className="min-w-0">

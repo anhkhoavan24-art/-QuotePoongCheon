@@ -246,3 +246,88 @@
   transition-duration: var(--ui-press-down);
   transition-timing-function: var(--ui-ease-out);
 }
+
+/* ── Tết Cổ Truyền (Vietnamese Lunar New Year) Accent Layer ──────────────────────── */
+.tet {
+  --brand-accent: oklch(0.75 0.165 78);
+  --brand-accent-foreground: oklch(0.2 0.05 42);
+  --hero: oklch(0.29 0.115 20);
+  --hero-foreground: oklch(0.985 0.014 82);
+  --hero-muted: oklch(0.86 0.04 70);
+}
+
+.dark.tet {
+  --brand-accent: oklch(0.78 0.16 80);
+  --brand-accent-foreground: oklch(0.18 0.05 42);
+  --hero: oklch(0.24 0.095 20);
+  --hero-foreground: oklch(0.98 0.015 82);
+  --hero-muted: oklch(0.82 0.04 70);
+}
+
+.bg-tet-hero {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.32 0.13 22) 0%,
+    oklch(0.25 0.11 18) 55%,
+    oklch(0.2 0.08 16) 100%
+  );
+}
+
+/* Subtle traditional Vietnamese brocade diamond-coin lattice */
+.bg-tet-lattice {
+  background-image:
+    radial-gradient(circle at 12px 12px, oklch(0.84 0.14 82 / 0.24) 1.2px, transparent 1.3px),
+    linear-gradient(45deg, transparent 48%, oklch(0.84 0.14 82 / 0.08) 49%, oklch(0.84 0.14 82 / 0.08) 51%, transparent 52%),
+    linear-gradient(-45deg, transparent 48%, oklch(0.84 0.14 82 / 0.08) 49%, oklch(0.84 0.14 82 / 0.08) 51%, transparent 52%);
+  background-size: 24px 24px;
+}
+
+@keyframes tet-petal-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(28px, 50vh, 0) rotate(170deg);
+    opacity: 0.65;
+  }
+  90% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-18px, 104vh, 0) rotate(340deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tet-lantern-sway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.tet-petal {
+  animation-name: tet-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.tet-lantern-sway {
+  animation: tet-lantern-sway 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-petal,
+  .tet-lantern-sway {
+    animation: none !important;
+    display: none;
+  }
+}
