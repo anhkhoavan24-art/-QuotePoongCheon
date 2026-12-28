@@ -6,6 +6,7 @@ import {
   Factory,
   FileText,
   Hash,
+  Plus,
   Ruler,
   Tags,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { formatQuoteSummary } from "@/lib/export";
+import { useQuoteCart } from "@/lib/quote-cart-context";
 import { useTet } from "@/lib/tet-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,7 @@ export function MaterialDetailDialog({
   onOpenChange,
 }: MaterialDetailDialogProps) {
   const { enabled: tetEnabled } = useTet();
+  const { hasItem, addItem } = useQuoteCart();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedQuote, setCopiedQuote] = useState(false);
 
@@ -198,9 +201,21 @@ export function MaterialDetailDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => {
+                  addItem(material, 1);
+                  toast.success(
+                    `${copy.catalog.addedToQuoteToast} (${material.name})`,
+                  );
+                }}
               >
-                {copy.common.close}
+                {hasItem(material.id) ? (
+                  <Check className="text-success" data-icon="inline-start" />
+                ) : (
+                  <Plus data-icon="inline-start" />
+                )}
+                {hasItem(material.id)
+                  ? copy.catalog.addedToQuote
+                  : copy.catalog.addToQuote}
               </Button>
               <Button
                 type="button"

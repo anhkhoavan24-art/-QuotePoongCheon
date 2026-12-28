@@ -81,44 +81,32 @@ export function TetHeroArtwork() {
       <div className="absolute -top-20 -right-16 size-80 rounded-full bg-amber-400/20 blur-3xl" />
       <div className="absolute -bottom-24 -left-16 size-64 rounded-full bg-red-500/20 blur-3xl" />
 
-      {/* Bottom-right Apricot Blossom Branch (Hoa Mai Vàng) in open hero space */}
+      {/* Bottom-right low-profile Apricot Blossom Branch (never overlaps category pills) */}
       <svg
-        className="absolute right-0 -bottom-2 hidden w-64 opacity-95 sm:block lg:w-72"
-        viewBox="0 0 280 120"
+        className="absolute right-0 bottom-0 hidden h-14 w-56 opacity-90 lg:block"
+        viewBox="0 0 260 64"
         fill="none"
       >
-        {/* Main sweeping branch from bottom-right */}
         <path
-          d="M285 112 C238 96, 196 78, 148 76 C112 74, 82 86, 48 94"
+          d="M265 60 C218 52, 174 44, 126 48 C96 50, 68 56, 36 60"
           stroke="#F59E0B"
-          strokeOpacity="0.6"
-          strokeWidth="2.6"
+          strokeOpacity="0.58"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
         <path
-          d="M224 90 C206 66, 186 48, 158 34"
+          d="M208 48 C192 34, 174 26, 152 22"
           stroke="#F59E0B"
-          strokeOpacity="0.48"
-          strokeWidth="1.9"
+          strokeOpacity="0.45"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <path
-          d="M168 76 C152 60, 134 52, 114 48"
-          stroke="#F59E0B"
-          strokeOpacity="0.42"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-
-        {/* Golden Mai Blossoms */}
         {[
-          { x: 238, y: 88, s: 1.08 },
-          { x: 196, y: 66, s: 0.94 },
-          { x: 158, y: 36, s: 0.78 },
-          { x: 146, y: 76, s: 0.88 },
-          { x: 112, y: 48, s: 0.68 },
-          { x: 84, y: 86, s: 0.72 },
-          { x: 262, y: 58, s: 0.76 },
+          { x: 234, y: 48, s: 0.92 },
+          { x: 194, y: 42, s: 0.82 },
+          { x: 158, y: 24, s: 0.72 },
+          { x: 132, y: 48, s: 0.76 },
+          { x: 86, y: 52, s: 0.65 },
         ].map((flower, idx) => (
           <g
             key={idx}
@@ -129,20 +117,17 @@ export function TetHeroArtwork() {
             <circle cx="4.1" cy="5.7" r="5" fill="#FDE047" />
             <circle cx="-4.1" cy="5.7" r="5" fill="#FACC15" />
             <circle cx="-6.7" cy="-2.2" r="5" fill="#FDE047" />
-            <circle cx="0" cy="0" r="2.8" fill="#B45309" />
-            <circle cx="0" cy="0" r="1.2" fill="#FEF08A" />
+            <circle cx="0" cy="0" r="2.6" fill="#B45309" />
+            <circle cx="0" cy="0" r="1.1" fill="#FEF08A" />
           </g>
         ))}
-
-        {/* Small golden buds */}
-        <circle cx="212" cy="96" r="3" fill="#FDE047" fillOpacity="0.88" />
-        <circle cx="176" cy="52" r="2.6" fill="#FACC15" fillOpacity="0.82" />
-        <circle cx="60" cy="92" r="2.6" fill="#FDE047" fillOpacity="0.78" />
+        <circle cx="214" cy="30" r="2.6" fill="#FDE047" fillOpacity="0.85" />
+        <circle cx="110" cy="40" r="2.2" fill="#FACC15" fillOpacity="0.78" />
       </svg>
 
-      {/* Hanging Red & Gold Lantern (tucked cleanly top-right) */}
+      {/* Hanging Red & Gold Lantern in open crimson space between title & KPI cards */}
       <svg
-        className="tet-lantern-sway absolute -top-1 right-2 hidden w-8 origin-top opacity-95 xl:block"
+        className="tet-lantern-sway absolute -top-1 left-[46%] hidden w-7 origin-top opacity-90 xl:block"
         viewBox="0 0 48 112"
         fill="none"
       >

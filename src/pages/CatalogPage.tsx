@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  ArrowUp,
   CircleAlert,
   Download,
   LayoutGrid,
@@ -48,7 +49,11 @@ import { copy } from "@/lib/copy";
 import { dataSource } from "@/lib/data";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { downloadMaterialsCsv } from "@/lib/export";
-import { filterAndSortMaterials, matchesMaterial } from "@/lib/search";
+import {
+  filterAndSortMaterials,
+  matchesMaterial,
+  type PriceRangeKey,
+} from "@/lib/search";
 import { useTet } from "@/lib/tet-context";
 import { cn } from "@/lib/utils";
 
@@ -62,12 +67,34 @@ const VALID_SORTS: SortKey[] = [
   "supplier_asc",
 ];
 
+const VALID_PRICE_RANGES: PriceRangeKey[] = [
+  "all",
+  "under_100k",
+  "100k_500k",
+  "500k_2m",
+  "over_2m",
+];
+
+const PRICE_RANGE_LABELS: Record<PriceRangeKey, string> = {
+  all: copy.catalog.priceAll,
+  under_100k: copy.catalog.priceUnder100k,
+  "100k_500k": copy.catalog.price100kTo500k,
+  "500k_2m": copy.catalog.price500kTo2m,
+  over_2m: copy.catalog.priceOver2m,
+};
+
 type ViewMode = "grid" | "table";
 
 function parseSort(raw: string | null): SortKey {
   return raw && VALID_SORTS.includes(raw as SortKey)
     ? (raw as SortKey)
     : "name_asc";
+}
+
+function parsePriceRange(raw: string | null): PriceRangeKey {
+  return raw && VALID_PRICE_RANGES.includes(raw as PriceRangeKey)
+    ? (raw as PriceRangeKey)
+    : "all";
 }
 
 function parseView(raw: string | null): ViewMode {
@@ -102,6 +129,9 @@ export function CatalogPage() {
   );
   const [supplierId, setSupplierId] = useState<string | null>(
     () => searchParams.get("sup") || null,
+  );
+  const [priceRange, setPriceRange] = useState<PriceRangeKey>(() =>
+    parsePriceRange(searchParams.get("price")),
   );
 
   const [materials, setMaterials] = useState<MaterialWithRelations[]>([]);
@@ -149,6 +179,7 @@ export function CatalogPage() {
     setDebouncedQuery(urlQ);
     setCategoryId(searchParams.get("cat") || null);
     setSupplierId(searchParams.get("sup") || null);
+    setPriceRange(parsePriceRange(searchParams.get("price")));
     setSort(parseSort(searchParams.get("sort")));
     setView(parseView(searchParams.get("view")));
     setPage(parsePage(searchParams.get("page")));
@@ -160,6 +191,7 @@ export function CatalogPage() {
     if (trimmed) next.set("q", trimmed);
     if (categoryId) next.set("cat", categoryId);
     if (supplierId) next.set("sup", supplierId);
+    if (priceRange !== "all") next.set("price", priceRange);
     if (sort !== "name_asc") next.set("sort", sort);
     if (view !== "grid") next.set("view", view);
     if (page > 1) next.set("page", String(page));
@@ -173,6 +205,7 @@ export function CatalogPage() {
     debouncedQuery,
     categoryId,
     supplierId,
+    priceRange,
     sort,
     view,
     page,
@@ -206,7 +239,13 @@ export function CatalogPage() {
     const map = new Map<string, { name: string; count: number }>();
     for (const material of materials) {
       const existing = map.get(material.category.id);
-      const matches = matchesMaterial(material, debouncedQuery, null, supplierId);
+      const matches = matchesMaterial(
+        material,
+        debouncedQuery,
+        null,
+        supplierId,
+        priceRange,
+      );
       if (!existing) {
         map.set(material.category.id, {
           name: material.category.name,
@@ -219,13 +258,19 @@ export function CatalogPage() {
     return [...map.entries()]
       .map(([id, { name, count }]) => ({ id, name, count }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  }, [materials, debouncedQuery, supplierId]);
+  }, [materials, debouncedQuery, supplierId, priceRange]);
 
   const suppliers = useMemo(() => {
     const map = new Map<string, { name: string; count: number }>();
     for (const material of materials) {
       const existing = map.get(material.supplier.id);
-      const matches = matchesMaterial(material, debouncedQuery, categoryId, null);
+      const matches = matchesMaterial(
+        material,
+        debouncedQuery,
+        categoryId,
+        null,
+        priceRange,
+      );
       if (!existing) {
         map.set(material.supplier.id, {
           name: material.supplier.name,
@@ -238,7 +283,7 @@ export function CatalogPage() {
     return [...map.entries()]
       .map(([id, { name, count }]) => ({ id, name, count }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  }, [materials, debouncedQuery, categoryId]);
+  }, [materials, debouncedQuery, categoryId, priceRange]);
 
   const visible = useMemo(
     () =>
@@ -248,8 +293,9 @@ export function CatalogPage() {
         categoryId,
         supplierId,
         sort,
+        priceRange,
       ),
-    [materials, debouncedQuery, categoryId, supplierId, sort],
+    [materials, debouncedQuery, categoryId, supplierId, sort, priceRange],
   );
 
   const pageSize = view === "table" ? TABLE_PAGE_SIZE : CATALOG_PAGE_SIZE;
@@ -261,24 +307,26 @@ export function CatalogPage() {
   );
 
   const prevFilterSig = useRef(
-    `${debouncedQuery}|${categoryId ?? ""}|${supplierId ?? ""}|${sort}|${view}`,
+    `${debouncedQuery}|${categoryId ?? ""}|${supplierId ?? ""}|${priceRange}|${sort}|${view}`,
   );
   useEffect(() => {
-    const sig = `${debouncedQuery}|${categoryId ?? ""}|${supplierId ?? ""}|${sort}|${view}`;
+    const sig = `${debouncedQuery}|${categoryId ?? ""}|${supplierId ?? ""}|${priceRange}|${sort}|${view}`;
     if (sig !== prevFilterSig.current) {
       prevFilterSig.current = sig;
       setPage(1);
     }
-  }, [debouncedQuery, categoryId, supplierId, sort, view]);
+  }, [debouncedQuery, categoryId, supplierId, priceRange, sort, view]);
 
   const activeCategory = categories.find((item) => item.id === categoryId);
   const activeSupplier = suppliers.find((item) => item.id === supplierId);
-  const hasActiveFilters = categoryId !== null || supplierId !== null;
+  const hasActiveFilters =
+    categoryId !== null || supplierId !== null || priceRange !== "all";
   const hasRefinements = query.trim().length > 0 || hasActiveFilters;
 
   function resetFilters() {
     setCategoryId(null);
     setSupplierId(null);
+    setPriceRange("all");
   }
 
   function resetAll() {
@@ -365,7 +413,7 @@ export function CatalogPage() {
               />
             </>
           )}
-          <div className="relative flex flex-col gap-6">
+          <div className="relative z-10 flex flex-col gap-5">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex max-w-xl flex-col gap-2">
                 <div
@@ -403,7 +451,7 @@ export function CatalogPage() {
             </div>
 
             {!loading && categories.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-4">
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3.5 lg:pr-44">
                 <button
                   type="button"
                   onClick={() => setCategoryId(null)}
@@ -458,8 +506,10 @@ export function CatalogPage() {
             suppliers={suppliers}
             categoryId={categoryId}
             supplierId={supplierId}
+            priceRange={priceRange}
             onCategoryChange={setCategoryId}
             onSupplierChange={setSupplierId}
+            onPriceRangeChange={setPriceRange}
             onReset={resetFilters}
           />
 
@@ -468,29 +518,31 @@ export function CatalogPage() {
             className="flex min-w-0 flex-1 scroll-mt-20 flex-col gap-4"
             aria-label={copy.catalog.title}
           >
-            {/* Unified Workspace Toolbar */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <p
-                    className="text-sm text-muted-foreground"
-                    aria-live="polite"
-                  >
-                    {loading ? (
-                      copy.common.loading
-                    ) : (
-                      <>
-                        {copy.catalog.showing}{" "}
-                        <strong className="font-semibold text-foreground tabular-nums">
-                          {visible.length.toLocaleString("vi-VN")}
-                        </strong>{" "}
-                        / {materialCount.toLocaleString("vi-VN")}
-                      </>
-                    )}
-                  </p>
-                </div>
+            {/* Compact 1-Row Workspace Toolbar on Desktop */}
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-card px-4 py-2.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <p
+                  className="text-sm text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {loading ? (
+                    copy.common.loading
+                  ) : (
+                    <>
+                      <strong className="font-semibold text-foreground tabular-nums">
+                        {visible.length.toLocaleString("vi-VN")}
+                      </strong>{" "}
+                      / {materialCount.toLocaleString("vi-VN")}{" "}
+                      <span className="hidden xl:inline">
+                        {copy.catalog.statsItems}
+                      </span>
+                    </>
+                  )}
+                </p>
 
-                <div className="flex items-center gap-2">
+                <SortToolbar value={sort} onChange={setSort} />
+
+                <div className="flex items-center gap-1.5">
                   {!loading && visible.length > 0 ? (
                     <Button
                       type="button"
@@ -547,61 +599,78 @@ export function CatalogPage() {
                     suppliers={suppliers}
                     categoryId={categoryId}
                     supplierId={supplierId}
+                    priceRange={priceRange}
                     onCategoryChange={setCategoryId}
                     onSupplierChange={setSupplierId}
+                    onPriceRangeChange={setPriceRange}
                     onReset={resetFilters}
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5">
-                <SortToolbar value={sort} onChange={setSort} />
-
-                {hasActiveFilters ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {activeCategory ? (
-                      <Badge
-                        variant="secondary"
-                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-                        render={
-                          <button
-                            type="button"
-                            onClick={() => setCategoryId(null)}
-                            aria-label={`${copy.catalog.removeFilter} ${activeCategory.name}`}
-                          />
-                        }
-                      >
-                        {activeCategory.name}
-                        <X data-icon="inline-end" />
-                      </Badge>
-                    ) : null}
-                    {activeSupplier ? (
-                      <Badge
-                        variant="secondary"
-                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-                        render={
-                          <button
-                            type="button"
-                            onClick={() => setSupplierId(null)}
-                            aria-label={`${copy.catalog.removeFilter} ${activeSupplier.name}`}
-                          />
-                        }
-                      >
-                        {activeSupplier.name}
-                        <X data-icon="inline-end" />
-                      </Badge>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="xs"
-                      onClick={resetFilters}
+              {hasActiveFilters ? (
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {copy.catalog.activeFilters}:
+                  </span>
+                  {activeCategory ? (
+                    <Badge
+                      variant="secondary"
+                      className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setCategoryId(null)}
+                          aria-label={`${copy.catalog.removeFilter} ${activeCategory.name}`}
+                        />
+                      }
                     >
-                      {copy.catalog.clearFilters}
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+                      {activeCategory.name}
+                      <X data-icon="inline-end" />
+                    </Badge>
+                  ) : null}
+                  {activeSupplier ? (
+                    <Badge
+                      variant="secondary"
+                      className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setSupplierId(null)}
+                          aria-label={`${copy.catalog.removeFilter} ${activeSupplier.name}`}
+                        />
+                      }
+                    >
+                      {activeSupplier.name}
+                      <X data-icon="inline-end" />
+                    </Badge>
+                  ) : null}
+                  {priceRange !== "all" ? (
+                    <Badge
+                      variant="secondary"
+                      className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setPriceRange("all")}
+                          aria-label={`${copy.catalog.removeFilter} ${PRICE_RANGE_LABELS[priceRange]}`}
+                        />
+                      }
+                    >
+                      {PRICE_RANGE_LABELS[priceRange]}
+                      <X data-icon="inline-end" />
+                    </Badge>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={resetFilters}
+                  >
+                    {copy.catalog.clearFilters}
+                  </Button>
+                </div>
+              ) : null}
             </div>
 
             {error ? (
@@ -716,6 +785,26 @@ export function CatalogPage() {
           </section>
         </div>
       </main>
+
+      <footer className="mt-8 border-t border-border/70 bg-card/60">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-6">
+          <p>
+            © {new Date().getFullYear()} Công ty TNHH Poong Cheon Vina ·{" "}
+            {copy.app.name}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() =>
+              window.scrollTo({ top: 0, behavior: "smooth" })
+            }
+          >
+            <ArrowUp data-icon="inline-start" />
+            {copy.catalog.backToTop}
+          </Button>
+        </div>
+      </footer>
 
       <MaterialDetailDialog
         material={selectedMaterial}

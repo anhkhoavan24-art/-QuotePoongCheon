@@ -55,10 +55,18 @@ describe("matchesMaterial", () => {
     expect(matchesMaterial(item, "ong inox", null, null)).toBe(false);
   });
 
-  it("filters by category and supplier", () => {
-    const m = mat({ name: "X", categoryId: "c2", supplierId: "s2" });
+  it("filters by category, supplier, and price range", () => {
+    const m = mat({
+      name: "X",
+      categoryId: "c2",
+      supplierId: "s2",
+      currentUnitPrice: 250_000,
+    });
     expect(matchesMaterial(m, "", "c1", null)).toBe(false);
     expect(matchesMaterial(m, "", "c2", "s2")).toBe(true);
+    expect(matchesMaterial(m, "", "c2", "s2", "100k_500k")).toBe(true);
+    expect(matchesMaterial(m, "", "c2", "s2", "under_100k")).toBe(false);
+    expect(matchesMaterial(m, "", "c2", "s2", "over_2m")).toBe(false);
   });
 });
 

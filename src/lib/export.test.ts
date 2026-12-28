@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { MaterialWithRelations } from "@/lib/domain";
-import { buildMaterialsCsv, formatQuoteSummary } from "@/lib/export";
+import {
+  buildMaterialsCsv,
+  buildQuoteDraftCsv,
+  formatQuoteDraftText,
+  formatQuoteSummary,
+} from "@/lib/export";
 
 const sample: MaterialWithRelations = {
   id: "m1",
@@ -42,5 +47,16 @@ describe("export utilities", () => {
     expect(summary).toContain("Quy cách: Dày 2mm, dài 6m");
     expect(summary).toContain("NCC: Công ty A");
     expect(summary).toContain("/ Cây");
+  });
+
+  it("formats multi-item quote draft text and CSV with line totals", () => {
+    const text = formatQuoteDraftText([{ material: sample, quantity: 3 }]);
+    expect(text).toContain("SL: 3 Cây");
+    expect(text).toContain("750.000");
+
+    const csv = buildQuoteDraftCsv([{ material: sample, quantity: 3 }]);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("750000");
+    expect(csv).toContain("TỔNG CỘNG");
   });
 });

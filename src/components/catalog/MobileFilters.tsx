@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { copy } from "@/lib/copy";
+import type { PriceRangeKey } from "@/lib/search";
 import {
   FilterPanel,
   type FilterOption,
@@ -23,8 +24,10 @@ type MobileFiltersProps = {
   suppliers: FilterOption[];
   categoryId: string | null;
   supplierId: string | null;
+  priceRange?: PriceRangeKey;
   onCategoryChange: (id: string | null) => void;
   onSupplierChange: (id: string | null) => void;
+  onPriceRangeChange?: (range: PriceRangeKey) => void;
   onReset: () => void;
 };
 
@@ -33,12 +36,17 @@ export function MobileFilters({
   suppliers,
   categoryId,
   supplierId,
+  priceRange = "all",
   onCategoryChange,
   onSupplierChange,
+  onPriceRangeChange,
   onReset,
 }: MobileFiltersProps) {
   const [open, setOpen] = useState(false);
-  const activeCount = Number(categoryId !== null) + Number(supplierId !== null);
+  const activeCount =
+    Number(categoryId !== null) +
+    Number(supplierId !== null) +
+    Number(priceRange !== "all");
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -72,8 +80,10 @@ export function MobileFilters({
             suppliers={suppliers}
             categoryId={categoryId}
             supplierId={supplierId}
+            priceRange={priceRange}
             onCategoryChange={onCategoryChange}
             onSupplierChange={onSupplierChange}
+            onPriceRangeChange={onPriceRangeChange}
             onReset={onReset}
           />
         </div>

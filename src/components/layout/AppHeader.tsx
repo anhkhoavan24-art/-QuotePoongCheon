@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { LogIn, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { QuoteDrawer } from "@/components/catalog/QuoteDrawer";
 import { TetToggle } from "@/components/layout/TetToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { copy } from "@/lib/copy";
@@ -64,6 +65,7 @@ export function AppHeader({ children }: AppHeaderProps) {
           ) : null}
 
           <div className="flex items-center justify-end gap-1.5">
+            <QuoteDrawer />
             <TetToggle />
             <ThemeToggle />
             {isAdmin ? (

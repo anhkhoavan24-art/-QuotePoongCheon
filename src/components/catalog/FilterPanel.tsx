@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { copy } from "@/lib/copy";
-import { normalizeVietnamese } from "@/lib/search";
+import { normalizeVietnamese, type PriceRangeKey } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +13,23 @@ export type FilterOption = {
   count?: number;
 };
 
+const PRICE_RANGE_OPTIONS: { key: PriceRangeKey; label: string }[] = [
+  { key: "all", label: copy.catalog.priceAll },
+  { key: "under_100k", label: copy.catalog.priceUnder100k },
+  { key: "100k_500k", label: copy.catalog.price100kTo500k },
+  { key: "500k_2m", label: copy.catalog.price500kTo2m },
+  { key: "over_2m", label: copy.catalog.priceOver2m },
+];
+
 type FilterPanelProps = {
   categories: FilterOption[];
   suppliers: FilterOption[];
   categoryId: string | null;
   supplierId: string | null;
+  priceRange?: PriceRangeKey;
   onCategoryChange: (id: string | null) => void;
   onSupplierChange: (id: string | null) => void;
+  onPriceRangeChange?: (range: PriceRangeKey) => void;
   onReset: () => void;
   embedded?: boolean;
   className?: string;
@@ -168,14 +178,17 @@ export function FilterPanel({
   suppliers,
   categoryId,
   supplierId,
+  priceRange = "all",
   onCategoryChange,
   onSupplierChange,
+  onPriceRangeChange,
   onReset,
   embedded = false,
   className,
 }: FilterPanelProps) {
   const filterId = useId();
-  const hasActiveFilters = categoryId !== null || supplierId !== null;
+  const hasActiveFilters =
+    categoryId !== null || supplierId !== null || priceRange !== "all";
 
   const content = (
     <>
@@ -216,6 +229,44 @@ export function FilterPanel({
         value={categoryId}
         onChange={onCategoryChange}
       />
+
+      {onPriceRangeChange ? (
+        <>
+          <Separator />
+          <section
+            className="flex flex-col gap-2"
+            aria-labelledby={`${filterId}-price`}
+          >
+            <h3
+              id={`${filterId}-price`}
+              className="px-1 text-xs font-semibold text-foreground/80"
+            >
+              {copy.catalog.priceRange}
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {PRICE_RANGE_OPTIONS.map((option) => {
+                const active = priceRange === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => onPriceRangeChange(option.key)}
+                    aria-pressed={active}
+                    className={cn(
+                      "ui-tactile cursor-pointer rounded-lg border px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? "border-primary/40 bg-primary/10 font-semibold text-primary"
+                        : "border-border/70 bg-surface/60 text-muted-foreground hover:border-border hover:text-foreground",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      ) : null}
 
       <Separator />
 

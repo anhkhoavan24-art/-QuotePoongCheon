@@ -6,11 +6,14 @@ import {
   Factory,
   FileText,
   Hash,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { copy } from "@/lib/copy";
+import { useQuoteCart } from "@/lib/quote-cart-context";
+import { cn } from "@/lib/utils";
 
 type MaterialCardProps = {
   material: MaterialWithRelations;
@@ -19,6 +22,14 @@ type MaterialCardProps = {
 
 export function MaterialCard({ material, onSelect }: MaterialCardProps) {
   const [copied, setCopied] = useState(false);
+  const { hasItem, addItem } = useQuoteCart();
+  const inQuote = hasItem(material.id);
+
+  function handleAddToQuote(event: React.MouseEvent) {
+    event.stopPropagation();
+    addItem(material, 1);
+    toast.success(`${copy.catalog.addedToQuoteToast} (${material.name})`);
+  }
 
   async function handleCopyCode(event: React.MouseEvent) {
     event.stopPropagation();
@@ -110,7 +121,7 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
       </div>
 
       {/* Elevated Price Footer */}
-      <div className="flex items-end justify-between gap-3 border-t border-border/75 bg-surface/75 px-4 py-3">
+      <div className="flex items-end justify-between gap-2 border-t border-border/75 bg-surface/75 px-4 py-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium text-muted-foreground">
             {copy.catalog.unitPrice}
@@ -123,9 +134,31 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
               / {material.unit.name}
             </span>
           </p>
+          <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+            {formatDateTimeVi(material.priceUpdatedAt)}
+          </p>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <button
+            type="button"
+            onClick={handleAddToQuote}
+            className={cn(
+              "ui-tactile inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              inQuote
+                ? "border-success/40 bg-success/10 text-success hover:bg-success/15"
+                : "border-border bg-card text-foreground hover:border-primary/40 hover:text-primary",
+            )}
+          >
+            {inQuote ? (
+              <Check className="size-3" aria-hidden />
+            ) : (
+              <Plus className="size-3" aria-hidden />
+            )}
+            <span>
+              {inQuote ? copy.catalog.addedToQuote : copy.catalog.addToQuote}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => onSelect?.(material)}
@@ -137,9 +170,6 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
               aria-hidden
             />
           </button>
-          <p className="text-[11px] tabular-nums text-muted-foreground">
-            {formatDateTimeVi(material.priceUpdatedAt)}
-          </p>
         </div>
       </div>
     </article>

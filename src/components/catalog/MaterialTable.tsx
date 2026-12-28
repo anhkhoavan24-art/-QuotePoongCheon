@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
+import { useQuoteCart } from "@/lib/quote-cart-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ type MaterialTableProps = {
 
 export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { hasItem, addItem } = useQuoteCart();
 
   async function handleCopyCode(
     event: React.MouseEvent,
@@ -132,19 +134,40 @@ export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
                 </div>
               </TableCell>
               <TableCell className="text-right">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`${copy.catalog.viewDetails}: ${material.name}`}
-                  title={copy.catalog.viewDetails}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSelect(material);
-                  }}
-                >
-                  <ArrowUpRight />
-                </Button>
+                <div className="flex items-center justify-end gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${copy.catalog.addToQuote}: ${material.name}`}
+                    title={copy.catalog.addToQuote}
+                    className={
+                      hasItem(material.id) ? "text-success" : undefined
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      addItem(material, 1);
+                      toast.success(
+                        `${copy.catalog.addedToQuoteToast} (${material.name})`,
+                      );
+                    }}
+                  >
+                    {hasItem(material.id) ? <Check /> : <Plus />}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${copy.catalog.viewDetails}: ${material.name}`}
+                    title={copy.catalog.viewDetails}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect(material);
+                    }}
+                  >
+                    <ArrowUpRight />
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
