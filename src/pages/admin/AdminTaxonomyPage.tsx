@@ -1,12 +1,32 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CircleAlert, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { CircleAlert, FolderOpen, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { dataSource } from "@/lib/data";
 import { copy } from "@/lib/copy";
+import { normalizeVietnamese } from "@/lib/search";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -41,6 +61,7 @@ export function AdminTaxonomyPage({
   addLabel,
 }: AdminTaxonomyPageProps) {
   const [rows, setRows] = useState<Row[]>([]);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,8 +94,15 @@ export function AdminTaxonomyPage({
   }, [kind]);
 
   useEffect(() => {
+    setQuery("");
     void reload();
   }, [reload]);
+
+  const filtered = useMemo(() => {
+    const q = normalizeVietnamese(query);
+    if (!q) return rows;
+    return rows.filter((row) => normalizeVietnamese(row.name).includes(q));
+  }, [rows, query]);
 
   function openCreate() {
     setEditing(null);
@@ -148,11 +176,15 @@ export function AdminTaxonomyPage({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-          <p className="text-sm text-muted-foreground">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+            {copy.admin.dataManagement}
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {filtered.length.toLocaleString("vi-VN")} /{" "}
             {rows.length.toLocaleString("vi-VN")} mục
           </p>
         </div>
@@ -162,34 +194,82 @@ export function AdminTaxonomyPage({
         </Button>
       </div>
 
+      <InputGroup className="max-w-md">
+        <InputGroupAddon>
+          <Search aria-hidden />
+        </InputGroupAddon>
+        <InputGroupInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={copy.admin.searchTaxonomy}
+          aria-label={`${copy.admin.searchTaxonomy} ${title}`}
+        />
+        {query ? (
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-xs"
+              aria-label={copy.catalog.clearSearch}
+              onClick={() => setQuery("")}
+            >
+              <X />
+            </InputGroupButton>
+          </InputGroupAddon>
+        ) : null}
+      </InputGroup>
+
       {error ? (
         <Alert variant="destructive">
           <CircleAlert />
           <AlertTitle>{copy.admin.dataError}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void reload()}
+            >
+              {copy.common.retry}
+            </Button>
+          </AlertAction>
         </Alert>
       ) : null}
+
       {loading ? (
-        <p className="text-sm text-muted-foreground">{copy.common.loading}</p>
+        <div className="flex flex-col gap-2" aria-label={copy.common.loading}>
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-11 w-full" />
+          ))}
+        </div>
       ) : null}
 
-      {!loading && rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{copy.admin.emptyList}</p>
+      {!loading && !error && filtered.length === 0 ? (
+        <Empty className="min-h-64 border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FolderOpen />
+            </EmptyMedia>
+            <EmptyTitle>{copy.admin.emptyList}</EmptyTitle>
+            <EmptyDescription>
+              {query ? copy.catalog.noResults : copy.admin.emptyList}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : null}
 
-      {rows.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl ring-1 ring-foreground/10">
+      {!loading && filtered.length > 0 ? (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/40">
               <TableRow>
                 <TableHead>{copy.admin.name}</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="w-28 text-right">
                   {copy.admin.actions}
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
+              {filtered.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className="font-medium">{row.name}</TableCell>
                   <TableCell className="text-right">
@@ -199,6 +279,7 @@ export function AdminTaxonomyPage({
                         size="icon-sm"
                         variant="ghost"
                         title={copy.admin.edit}
+                        aria-label={`${copy.admin.edit}: ${row.name}`}
                         onClick={() => openEdit(row)}
                       >
                         <Pencil />
@@ -208,6 +289,7 @@ export function AdminTaxonomyPage({
                         size="icon-sm"
                         variant="ghost"
                         title={copy.admin.delete}
+                        aria-label={`${copy.admin.delete}: ${row.name}`}
                         onClick={() => {
                           setDeleteTarget(row);
                           setDeleteOpen(true);

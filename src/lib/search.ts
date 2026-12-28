@@ -5,7 +5,17 @@ function norm(s: string): string {
   return s.trim().toLowerCase();
 }
 
-/** MVP: any-field substring OR (name, code, spec, supplier, category). */
+/** Normalize Vietnamese text for diacritic-insensitive search (e.g. "ong thep" -> "Ống thép"). */
+export function normalizeVietnamese(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .trim()
+    .toLowerCase();
+}
+
+/** Any-field multi-token search with Vietnamese diacritic-insensitive matching. */
 export function matchesMaterial(
   m: MaterialWithRelations,
   query: string,
@@ -16,7 +26,7 @@ export function matchesMaterial(
   if (supplierId && m.supplierId !== supplierId) return false;
   const q = norm(query);
   if (!q) return true;
-  const hay = [
+  const hayRaw = [
     m.name,
     m.productCode,
     m.specification ?? "",
@@ -27,7 +37,10 @@ export function matchesMaterial(
   ]
     .join(" ")
     .toLowerCase();
-  return hay.includes(q);
+  const hayFolded = normalizeVietnamese(hayRaw);
+  const tokens = normalizeVietnamese(q).split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  return tokens.every((token) => hayRaw.includes(token) || hayFolded.includes(token));
 }
 
 export function sortMaterials(

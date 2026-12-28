@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  CircleAlert,
   Factory,
   Package,
   Ruler,
@@ -12,7 +13,13 @@ import { copy } from "@/lib/copy";
 import { dataSource } from "@/lib/data";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import type { Counts, MaterialWithRelations, PriceHistory } from "@/lib/domain";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -54,36 +61,33 @@ export function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        const [nextCounts, history, materials] = await Promise.all([
-          dataSource.materials.counts(),
-          dataSource.materials.recentPriceChanges(10),
-          dataSource.materials.listWithRelations(),
-        ]);
-        if (cancelled) return;
-        const byId = new Map(materials.map((material) => [material.id, material]));
-        setCounts(nextCounts);
-        setRecent(
-          history.map((item) => ({
-            history: item,
-            material: byId.get(item.materialId) ?? null,
-          })),
-        );
-        setError(null);
-      } catch {
-        if (!cancelled) setError(copy.common.error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadDashboard = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [nextCounts, history, materials] = await Promise.all([
+        dataSource.materials.counts(),
+        dataSource.materials.recentPriceChanges(10),
+        dataSource.materials.listWithRelations(),
+      ]);
+      const byId = new Map(materials.map((material) => [material.id, material]));
+      setCounts(nextCounts);
+      setRecent(
+        history.map((item) => ({
+          history: item,
+          material: byId.get(item.materialId) ?? null,
+        })),
+      );
+      setError(null);
+    } catch {
+      setError(copy.common.error);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,9 +105,19 @@ export function AdminDashboardPage() {
 
       {error ? (
         <Alert variant="destructive">
-          <TrendingUp />
+          <CircleAlert />
           <AlertTitle>{copy.admin.dashboardError}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadDashboard()}
+            >
+              {copy.common.retry}
+            </Button>
+          </AlertAction>
         </Alert>
       ) : null}
 
@@ -165,11 +179,14 @@ export function AdminDashboardPage() {
                 <div className="flex flex-col">
                   {recent.map(({ history, material }, index) => (
                     <Fragment key={history.id}>
-                      <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                      <Link
+                        to={`/admin/materials/${history.materialId}/history`}
+                        className="group flex items-start justify-between gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
                         <div className="flex min-w-0 items-start gap-3">
                           <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-accent" />
                           <div className="min-w-0">
-                            <p className="truncate font-medium">
+                            <p className="truncate font-medium group-hover:text-primary">
                               {material?.name ?? history.materialId}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
@@ -185,7 +202,7 @@ export function AdminDashboardPage() {
                             {formatDateTimeVi(history.createdAt)}
                           </p>
                         </div>
-                      </div>
+                      </Link>
                       {index < recent.length - 1 ? <Separator /> : null}
                     </Fragment>
                   ))}
@@ -205,18 +222,24 @@ export function AdminDashboardPage() {
               <Link
                 key={to}
                 to={to}
-                className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Card size="sm">
+                <Card
+                  size="sm"
+                  className="transition-[box-shadow,ring-color] duration-150 group-hover:shadow-sm group-hover:ring-primary/35"
+                >
                   <CardHeader>
                     <CardTitle className="flex items-center gap-3">
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                         <Icon className="size-4" aria-hidden />
                       </span>
                       {title}
                     </CardTitle>
                     <CardAction>
-                      <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                      <ArrowRight
+                        className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                        aria-hidden
+                      />
                     </CardAction>
                   </CardHeader>
                 </Card>

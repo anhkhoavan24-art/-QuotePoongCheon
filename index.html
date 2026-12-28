@@ -9,6 +9,18 @@
       content="Báo giá chi tiết nguyên vật liệu — QuotePoongCheon"
     />
     <title>QuotePoongCheon — Báo giá vật tư</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem("qpc-theme");
+          var isDark =
+            mode === "dark" ||
+            ((!mode || mode === "system") &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (isDark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

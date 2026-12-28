@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import type { MaterialWithRelations } from "@/lib/domain";
+import { buildMaterialsCsv, formatQuoteSummary } from "@/lib/export";
+
+const sample: MaterialWithRelations = {
+  id: "m1",
+  name: 'Ống thép "SUS 304"',
+  productCode: "=CMD123",
+  specification: "Dày 2mm, dài 6m",
+  note: "Giao trong 3 ngày",
+  categoryId: "c1",
+  supplierId: "s1",
+  unitId: "u1",
+  currentUnitPrice: 250000,
+  priceUpdatedAt: "2026-05-01T08:00:00.000Z",
+  createdAt: "2026-05-01T08:00:00.000Z",
+  deletedAt: null,
+  category: {
+    id: "c1",
+    name: "Thép không gỉ",
+    slug: "thep-khong-gi",
+    sortOrder: 0,
+    createdAt: "",
+    deletedAt: null,
+  },
+  supplier: { id: "s1", name: "Công ty A", createdAt: "", deletedAt: null },
+  unit: { id: "u1", name: "Cây", createdAt: "", deletedAt: null },
+};
+
+describe("export utilities", () => {
+  it("builds UTF-8 BOM CSV and neutralizes formula cells", () => {
+    const csv = buildMaterialsCsv([sample]);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("'=CMD123");
+    expect(csv).toContain('"Ống thép ""SUS 304"""');
+    expect(csv).toContain("250000");
+  });
+
+  it("formats concise Vietnamese quote summary", () => {
+    const summary = formatQuoteSummary(sample);
+    expect(summary).toContain('Ống thép "SUS 304" (=CMD123)');
+    expect(summary).toContain("Quy cách: Dày 2mm, dài 6m");
+    expect(summary).toContain("NCC: Công ty A");
+    expect(summary).toContain("/ Cây");
+  });
+});

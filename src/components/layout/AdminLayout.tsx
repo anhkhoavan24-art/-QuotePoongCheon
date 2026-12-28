@@ -12,6 +12,7 @@ import {
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -141,39 +142,42 @@ export function AdminLayout() {
               </div>
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button type="button" variant="ghost" className="max-w-64" />}
-              >
-                <Avatar size="sm">
-                  <AvatarFallback>{avatarLabel}</AvatarFallback>
-                </Avatar>
-                <span className="hidden truncate text-sm sm:inline">
-                  {user?.email ?? copy.admin.title}
-                </span>
-                <ChevronsUpDown data-icon="inline-end" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>
-                    <span className="flex flex-col gap-0.5">
-                      <span>{copy.admin.account}</span>
-                      <span className="truncate font-normal text-foreground">
-                        {user?.email}
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button type="button" variant="ghost" className="max-w-64" />}
+                >
+                  <Avatar size="sm">
+                    <AvatarFallback>{avatarLabel}</AvatarFallback>
+                  </Avatar>
+                  <span className="hidden truncate text-sm sm:inline">
+                    {user?.email ?? copy.admin.title}
+                  </span>
+                  <ChevronsUpDown data-icon="inline-end" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>
+                      <span className="flex flex-col gap-0.5">
+                        <span>{copy.admin.account}</span>
+                        <span className="truncate font-normal text-foreground">
+                          {user?.email}
+                        </span>
                       </span>
-                    </span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem render={<Link to="/" />}>
-                    <ArrowLeft />
-                    {copy.admin.backToCatalog}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void logout()}>
-                    <LogOut />
-                    {copy.admin.logout}
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem render={<Link to="/" />}>
+                      <ArrowLeft />
+                      {copy.admin.backToCatalog}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void logout()}>
+                      <LogOut />
+                      {copy.admin.logout}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </header>
 
           <div className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">

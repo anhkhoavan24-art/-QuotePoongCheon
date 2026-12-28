@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   Banknote,
   CircleAlert,
+  Download,
   History,
   MoreHorizontal,
   PackageSearch,
@@ -20,13 +21,20 @@ import type {
   Unit,
 } from "@/lib/domain";
 import { dataSource } from "@/lib/data";
+import { downloadMaterialsCsv } from "@/lib/export";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
+import { matchesMaterial } from "@/lib/search";
 import { copy } from "@/lib/copy";
 import { MaterialFormDialog } from "@/components/admin/MaterialFormDialog";
 import { UpdatePriceDialog } from "@/components/admin/UpdatePriceDialog";
 import { ConfirmDeleteDialog } from "@/components/admin/ConfirmDeleteDialog";
 import { DataPagination } from "@/components/layout/DataPagination";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +55,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -58,6 +67,14 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -69,6 +86,7 @@ import {
 } from "@/components/ui/table";
 
 const ADMIN_PAGE_SIZE = 15;
+const ALL_VALUE = "__all__";
 
 type MaterialActionsProps = {
   material: MaterialWithRelations;
@@ -129,6 +147,8 @@ export function AdminMaterialsPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>(ALL_VALUE);
+  const [supplierFilter, setSupplierFilter] = useState<string>(ALL_VALUE);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,24 +188,25 @@ export function AdminMaterialsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [query]);
+  }, [query, categoryFilter, supplierFilter]);
 
-  const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) return materials;
-    return materials.filter((material) =>
-      [
-        material.name,
-        material.productCode,
-        material.specification ?? "",
-        material.supplier.name,
-        material.category.name,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
-  }, [materials, query]);
+  const filtered = useMemo(
+    () =>
+      materials.filter((material) =>
+        matchesMaterial(
+          material,
+          query,
+          categoryFilter === ALL_VALUE ? null : categoryFilter,
+          supplierFilter === ALL_VALUE ? null : supplierFilter,
+        ),
+      ),
+    [materials, query, categoryFilter, supplierFilter],
+  );
+
+  const hasFilters =
+    query.trim().length > 0 ||
+    categoryFilter !== ALL_VALUE ||
+    supplierFilter !== ALL_VALUE;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
   const activePage = Math.min(page, totalPages);
@@ -193,6 +214,12 @@ export function AdminMaterialsPage() {
     (activePage - 1) * ADMIN_PAGE_SIZE,
     activePage * ADMIN_PAGE_SIZE,
   );
+
+  function resetAll() {
+    setQuery("");
+    setCategoryFilter(ALL_VALUE);
+    setSupplierFilter(ALL_VALUE);
+  }
 
   function openCreate() {
     setFormMode("create");
@@ -226,12 +253,10 @@ export function AdminMaterialsPage() {
       setActive(null);
       await reload();
     } catch (caughtError) {
-      setError(
-        caughtError instanceof Error ? caughtError.message : copy.common.error,
-      );
-      toast.error(
-        caughtError instanceof Error ? caughtError.message : copy.common.error,
-      );
+      const message =
+        caughtError instanceof Error ? caughtError.message : copy.common.error;
+      setError(message);
+      toast.error(message);
     } finally {
       setDeletePending(false);
     }
@@ -247,45 +272,122 @@ export function AdminMaterialsPage() {
           <h2 className="text-2xl font-semibold tracking-tight">
             {copy.admin.materials}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground tabular-nums">
             {filtered.length.toLocaleString("vi-VN")} /{" "}
             {materials.length.toLocaleString("vi-VN")} {copy.catalog.statsItems}
           </p>
         </div>
-        <Button type="button" onClick={openCreate}>
-          <Plus data-icon="inline-start" />
-          {copy.admin.addMaterial}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!loading && filtered.length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                downloadMaterialsCsv(filtered);
+                toast.success(copy.catalog.exportCsvSuccess);
+              }}
+            >
+              <Download data-icon="inline-start" />
+              {copy.catalog.exportCsv}
+            </Button>
+          ) : null}
+          <Button type="button" onClick={openCreate}>
+            <Plus data-icon="inline-start" />
+            {copy.admin.addMaterial}
+          </Button>
+        </div>
       </div>
 
-      <InputGroup className="max-w-lg">
-        <InputGroupAddon>
-          <Search aria-hidden />
-        </InputGroupAddon>
-        <InputGroupInput
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={copy.admin.searchMaterials}
-          aria-label={copy.admin.searchMaterials}
-        />
-        {query ? (
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              size="icon-xs"
-              aria-label={copy.catalog.clearSearch}
-              onClick={() => setQuery("")}
-            >
-              <X />
-            </InputGroupButton>
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <InputGroup>
+          <InputGroupAddon>
+            <Search aria-hidden />
           </InputGroupAddon>
-        ) : null}
-      </InputGroup>
+          <InputGroupInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={copy.admin.searchMaterials}
+            aria-label={copy.admin.searchMaterials}
+          />
+          {query ? (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label={copy.catalog.clearSearch}
+                onClick={() => setQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
+
+        <Select
+          items={[
+            { label: copy.admin.allCategoriesShort, value: ALL_VALUE },
+            ...categories.map((c) => ({ label: c.name, value: c.id })),
+          ]}
+          value={categoryFilter}
+          onValueChange={(value) => setCategoryFilter(value ?? ALL_VALUE)}
+        >
+          <SelectTrigger className="w-full" aria-label={copy.admin.category}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value={ALL_VALUE}>
+                {copy.admin.allCategoriesShort}
+              </SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+
+        <Select
+          items={[
+            { label: copy.admin.allSuppliersShort, value: ALL_VALUE },
+            ...suppliers.map((s) => ({ label: s.name, value: s.id })),
+          ]}
+          value={supplierFilter}
+          onValueChange={(value) => setSupplierFilter(value ?? ALL_VALUE)}
+        >
+          <SelectTrigger className="w-full" aria-label={copy.admin.supplier}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value={ALL_VALUE}>
+                {copy.admin.allSuppliersShort}
+              </SelectItem>
+              {suppliers.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
 
       {error ? (
         <Alert variant="destructive">
           <CircleAlert />
           <AlertTitle>{copy.admin.dataError}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void reload()}
+            >
+              {copy.common.retry}
+            </Button>
+          </AlertAction>
         </Alert>
       ) : null}
 
@@ -305,9 +407,16 @@ export function AdminMaterialsPage() {
             </EmptyMedia>
             <EmptyTitle>{copy.admin.emptyList}</EmptyTitle>
             <EmptyDescription>
-              {query ? copy.catalog.noResults : copy.catalog.empty}
+              {hasFilters ? copy.catalog.noResults : copy.catalog.empty}
             </EmptyDescription>
           </EmptyHeader>
+          {hasFilters ? (
+            <EmptyContent>
+              <Button type="button" variant="outline" onClick={resetAll}>
+                {copy.catalog.clearAll}
+              </Button>
+            </EmptyContent>
+          ) : null}
         </Empty>
       ) : null}
 

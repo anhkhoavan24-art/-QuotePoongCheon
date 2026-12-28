@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useAuth } from "@/lib/auth";
 import { copy } from "@/lib/copy";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -60,12 +61,18 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background px-4 py-8">
+    <div className="relative flex min-h-svh items-center justify-center bg-background px-4 py-8">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="flex w-full max-w-md flex-col items-center gap-6">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
-          <LockKeyhole className="size-5" aria-hidden />
-        </span>
-        <Card className="w-full">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <BrandLogo className="size-14 rounded-2xl" />
+          <p className="text-sm font-semibold tracking-tight text-foreground">
+            {copy.app.name}
+          </p>
+        </div>
+        <Card className="w-full shadow-md">
           <CardHeader>
             <CardTitle>{copy.auth.loginTitle}</CardTitle>
             <CardDescription>{copy.auth.requiredForEdit}</CardDescription>

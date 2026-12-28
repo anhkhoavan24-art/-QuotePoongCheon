@@ -44,6 +44,17 @@ describe("matchesMaterial", () => {
     );
   });
 
+  it("matches Vietnamese text without diacritics and across multiple tokens", () => {
+    const item = mat({
+      name: "Ống thép đen ĐK 49",
+      specification: "Dày 2.0mm, dài 6m",
+    });
+    expect(matchesMaterial(item, "ong thep", null, null)).toBe(true);
+    expect(matchesMaterial(item, "ong 49 2.0mm", null, null)).toBe(true);
+    expect(matchesMaterial(item, "dk 49", null, null)).toBe(true);
+    expect(matchesMaterial(item, "ong inox", null, null)).toBe(false);
+  });
+
   it("filters by category and supplier", () => {
     const m = mat({ name: "X", categoryId: "c2", supplierId: "s2" });
     expect(matchesMaterial(m, "", "c1", null)).toBe(false);
