@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
+import { HighlightText } from "@/components/catalog/HighlightText";
 import { useQuoteCart } from "@/lib/quote-cart-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,10 +19,15 @@ import {
 
 type MaterialTableProps = {
   materials: MaterialWithRelations[];
+  highlightQuery?: string;
   onSelect: (material: MaterialWithRelations) => void;
 };
 
-export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
+export function MaterialTable({
+  materials,
+  highlightQuery = "",
+  onSelect,
+}: MaterialTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const { hasItem, addItem } = useQuoteCart();
 
@@ -86,11 +92,17 @@ export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
                   />
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-foreground group-hover:text-primary">
-                      {material.name}
+                      <HighlightText
+                        text={material.name}
+                        query={highlightQuery}
+                      />
                     </div>
                     {material.specification ? (
                       <div className="truncate text-xs text-muted-foreground">
-                        {material.specification}
+                        <HighlightText
+                          text={material.specification}
+                          query={highlightQuery}
+                        />
                       </div>
                     ) : null}
                   </div>
@@ -98,7 +110,12 @@ export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
               </TableCell>
               <TableCell>
                 <div className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface/70 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                  <span>{material.productCode}</span>
+                  <span>
+                    <HighlightText
+                      text={material.productCode}
+                      query={highlightQuery}
+                    />
+                  </span>
                   <button
                     type="button"
                     aria-label={`${copy.catalog.copyCode}: ${material.productCode}`}

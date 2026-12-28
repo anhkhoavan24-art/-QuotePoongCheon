@@ -3,6 +3,7 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import {
   buildMaterialsCsv,
   buildQuoteDraftCsv,
+  computeQuoteTotals,
   formatQuoteDraftText,
   formatQuoteSummary,
 } from "@/lib/export";
@@ -49,14 +50,29 @@ describe("export utilities", () => {
     expect(summary).toContain("/ Cây");
   });
 
-  it("formats multi-item quote draft text and CSV with line totals", () => {
-    const text = formatQuoteDraftText([{ material: sample, quantity: 3 }]);
-    expect(text).toContain("SL: 3 Cây");
-    expect(text).toContain("750.000");
+  it("formats multi-item quote draft text, VAT totals, and CSV", () => {
+    const totals = computeQuoteTotals([{ material: sample, quantity: 3 }], 8);
+    expect(totals).toEqual({
+      subtotal: 750_000,
+      vatAmount: 60_000,
+      grandTotal: 810_000,
+    });
 
-    const csv = buildQuoteDraftCsv([{ material: sample, quantity: 3 }]);
+    const text = formatQuoteDraftText([{ material: sample, quantity: 3 }], {
+      vatRate: 8,
+      customerName: "Công trình Bình Dương",
+    });
+    expect(text).toContain("Công trình Bình Dương");
+    expect(text).toContain("SL: 3 Cây");
+    expect(text).toContain("VAT (8%)");
+    expect(text).toContain("810.000");
+
+    const csv = buildQuoteDraftCsv([{ material: sample, quantity: 3 }], {
+      vatRate: 10,
+    });
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("750000");
-    expect(csv).toContain("TỔNG CỘNG");
+    expect(csv).toContain("THUẾ VAT (10%)");
+    expect(csv).toContain("825000");
   });
 });

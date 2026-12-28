@@ -7,6 +7,7 @@ import {
   type UnitsRepository,
 } from "@/lib/data/types";
 import { getSupabase } from "@/lib/supabase/client";
+import { invalidateCatalogCache } from "@/lib/catalog-cache";
 import type {
   DbCategory,
   DbSupplier,
@@ -51,6 +52,7 @@ export class SupabaseCategoriesRepository implements CategoriesRepository {
       .select("*")
       .single();
     if (error) throw mapSupabaseError(error);
+    invalidateCatalogCache();
     return mapCategory(data as DbCategory);
   }
 
@@ -66,6 +68,7 @@ export class SupabaseCategoriesRepository implements CategoriesRepository {
       .maybeSingle();
     if (error) throw mapSupabaseError(error);
     if (!data) throw new NotFoundError("Không tìm thấy danh mục.");
+    invalidateCatalogCache();
     return mapCategory(data as DbCategory);
   }
 
@@ -80,6 +83,7 @@ export class SupabaseCategoriesRepository implements CategoriesRepository {
       }
       throw mapSupabaseError(error);
     }
+    invalidateCatalogCache();
   }
 }
 

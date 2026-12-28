@@ -6,6 +6,7 @@ import {
   Download,
   LayoutGrid,
   PackageSearch,
+  RefreshCw,
   Search,
   SearchX,
   TableProperties,
@@ -46,9 +47,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { copy } from "@/lib/copy";
+import {
+  getCachedCatalog,
+  invalidateCatalogCache,
+  setCachedCatalog,
+} from "@/lib/catalog-cache";
 import { dataSource } from "@/lib/data";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { downloadMaterialsCsv } from "@/lib/export";
+import { formatMoneyVnd } from "@/lib/format";
 import {
   filterAndSortMaterials,
   matchesMaterial,
@@ -134,10 +141,18 @@ export function CatalogPage() {
     parsePriceRange(searchParams.get("price")),
   );
 
-  const [materials, setMaterials] = useState<MaterialWithRelations[]>([]);
-  const [materialCount, setMaterialCount] = useState(0);
-  const [supplierCount, setSupplierCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const initialCache = useRef(getCachedCatalog());
+  const [materials, setMaterials] = useState<MaterialWithRelations[]>(
+    () => initialCache.current?.materials ?? [],
+  );
+  const [materialCount, setMaterialCount] = useState(
+    () => initialCache.current?.counts.materials ?? 0,
+  );
+  const [supplierCount, setSupplierCount] = useState(
+    () => initialCache.current?.counts.suppliers ?? 0,
+  );
+  const [loading, setLoading] = useState(() => !initialCache.current);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedMaterial, setSelectedMaterial] =
     useState<MaterialWithRelations | null>(null);
@@ -149,6 +164,12 @@ export function CatalogPage() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
       if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
@@ -213,26 +234,45 @@ export function CatalogPage() {
     setSearchParams,
   ]);
 
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = useCallback(async (force = false) => {
+    const cached = !force ? getCachedCatalog() : null;
+    if (cached) {
+      setMaterials(cached.materials);
+      setMaterialCount(cached.counts.materials);
+      setSupplierCount(cached.counts.suppliers);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     try {
-      setLoading(true);
+      if (force) {
+        invalidateCatalogCache();
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       const [list, counts] = await Promise.all([
         dataSource.materials.listWithRelations(),
         dataSource.materials.counts(),
       ]);
+      setCachedCatalog(list, counts);
       setMaterials(list);
       setMaterialCount(counts.materials);
       setSupplierCount(counts.suppliers);
       setError(null);
+      if (force) {
+        toast.success("Đã cập nhật dữ liệu mới nhất.");
+      }
     } catch {
       setError(copy.common.error);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
+    void loadCatalog(false);
   }, [loadCatalog]);
 
   const categories = useMemo(() => {
@@ -322,6 +362,20 @@ export function CatalogPage() {
   const hasActiveFilters =
     categoryId !== null || supplierId !== null || priceRange !== "all";
   const hasRefinements = query.trim().length > 0 || hasActiveFilters;
+
+  const priceStats = useMemo(() => {
+    if (visible.length < 2) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    let sum = 0;
+    for (const item of visible) {
+      const p = item.currentUnitPrice;
+      if (p < min) min = p;
+      if (p > max) max = p;
+      sum += p;
+    }
+    return { min, max, avg: Math.round(sum / visible.length) };
+  }, [visible]);
 
   function resetFilters() {
     setCategoryId(null);
@@ -543,6 +597,20 @@ export function CatalogPage() {
                 <SortToolbar value={sort} onChange={setSort} />
 
                 <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={refreshing || loading}
+                    aria-label="Làm mới dữ liệu báo giá"
+                    title="Làm mới dữ liệu"
+                    onClick={() => void loadCatalog(true)}
+                  >
+                    <RefreshCw
+                      className={cn("size-3.5", refreshing && "animate-spin")}
+                      aria-hidden
+                    />
+                  </Button>
                   {!loading && visible.length > 0 ? (
                     <Button
                       type="button"
@@ -608,7 +676,95 @@ export function CatalogPage() {
                 </div>
               </div>
 
-              {hasActiveFilters ? (
+              {hasRefinements && priceStats ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {hasActiveFilters ? (
+                      <>
+                        <span className="font-medium">
+                          {copy.catalog.activeFilters}:
+                        </span>
+                        {activeCategory ? (
+                          <Badge
+                            variant="secondary"
+                            className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                            render={
+                              <button
+                                type="button"
+                                onClick={() => setCategoryId(null)}
+                                aria-label={`${copy.catalog.removeFilter} ${activeCategory.name}`}
+                              />
+                            }
+                          >
+                            {activeCategory.name}
+                            <X data-icon="inline-end" />
+                          </Badge>
+                        ) : null}
+                        {activeSupplier ? (
+                          <Badge
+                            variant="secondary"
+                            className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                            render={
+                              <button
+                                type="button"
+                                onClick={() => setSupplierId(null)}
+                                aria-label={`${copy.catalog.removeFilter} ${activeSupplier.name}`}
+                              />
+                            }
+                          >
+                            {activeSupplier.name}
+                            <X data-icon="inline-end" />
+                          </Badge>
+                        ) : null}
+                        {priceRange !== "all" ? (
+                          <Badge
+                            variant="secondary"
+                            className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                            render={
+                              <button
+                                type="button"
+                                onClick={() => setPriceRange("all")}
+                                aria-label={`${copy.catalog.removeFilter} ${PRICE_RANGE_LABELS[priceRange]}`}
+                              />
+                            }
+                          >
+                            {PRICE_RANGE_LABELS[priceRange]}
+                            <X data-icon="inline-end" />
+                          </Badge>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="xs"
+                          onClick={resetFilters}
+                        >
+                          {copy.catalog.clearFilters}
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
+                    <span>
+                      Thấp nhất:{" "}
+                      <strong className="text-foreground">
+                        {formatMoneyVnd(priceStats.min)}
+                      </strong>
+                    </span>
+                    <span>
+                      TB:{" "}
+                      <strong className="text-primary">
+                        {formatMoneyVnd(priceStats.avg)}
+                      </strong>
+                    </span>
+                    <span>
+                      Cao nhất:{" "}
+                      <strong className="text-foreground">
+                        {formatMoneyVnd(priceStats.max)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              ) : hasActiveFilters ? (
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
                   <span className="text-xs font-medium text-muted-foreground">
                     {copy.catalog.activeFilters}:
@@ -683,7 +839,7 @@ export function CatalogPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => void loadCatalog()}
+                    onClick={() => void loadCatalog(true)}
                   >
                     {copy.common.retry}
                   </Button>
@@ -741,6 +897,7 @@ export function CatalogPage() {
                   <div className="hidden md:block">
                     <MaterialTable
                       materials={pageMaterials}
+                      highlightQuery={debouncedQuery}
                       onSelect={setSelectedMaterial}
                     />
                   </div>
@@ -749,7 +906,10 @@ export function CatalogPage() {
                       <li key={material.id}>
                         <MaterialCard
                           material={material}
+                          highlightQuery={debouncedQuery}
                           onSelect={setSelectedMaterial}
+                          onFilterCategory={setCategoryId}
+                          onFilterSupplier={setSupplierId}
                         />
                       </li>
                     ))}
@@ -761,7 +921,10 @@ export function CatalogPage() {
                     <li key={material.id}>
                       <MaterialCard
                         material={material}
+                        highlightQuery={debouncedQuery}
                         onSelect={setSelectedMaterial}
+                        onFilterCategory={setCategoryId}
+                        onFilterSupplier={setSupplierId}
                       />
                     </li>
                   ))}

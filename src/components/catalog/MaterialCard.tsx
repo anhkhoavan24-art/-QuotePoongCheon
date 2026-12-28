@@ -12,15 +12,25 @@ import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { copy } from "@/lib/copy";
+import { HighlightText } from "@/components/catalog/HighlightText";
 import { useQuoteCart } from "@/lib/quote-cart-context";
 import { cn } from "@/lib/utils";
 
 type MaterialCardProps = {
   material: MaterialWithRelations;
+  highlightQuery?: string;
   onSelect?: (material: MaterialWithRelations) => void;
+  onFilterCategory?: (categoryId: string) => void;
+  onFilterSupplier?: (supplierId: string) => void;
 };
 
-export function MaterialCard({ material, onSelect }: MaterialCardProps) {
+export function MaterialCard({
+  material,
+  highlightQuery = "",
+  onSelect,
+  onFilterCategory,
+  onFilterSupplier,
+}: MaterialCardProps) {
   const [copied, setCopied] = useState(false);
   const { hasItem, addItem } = useQuoteCart();
   const inQuote = hasItem(material.id);
@@ -54,13 +64,18 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
       <div className="flex flex-1 flex-col gap-3 p-4">
         {/* Top metadata row: Category + Unit */}
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex max-w-[75%] items-center gap-1.5 truncate rounded-md bg-primary/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary">
+          <button
+            type="button"
+            onClick={() => onFilterCategory?.(material.category.id)}
+            title={`Lọc theo danh mục: ${material.category.name}`}
+            className="inline-flex max-w-[75%] cursor-pointer items-center gap-1.5 truncate rounded-md bg-primary/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <span
               className="size-1.5 shrink-0 rounded-full bg-brand-accent"
               aria-hidden
             />
             <span className="truncate">{material.category.name}</span>
-          </span>
+          </button>
           <span className="shrink-0 rounded-md border border-border/80 bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             {material.unit.name}
           </span>
@@ -74,14 +89,19 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
               onClick={() => onSelect?.(material)}
               className="line-clamp-2 w-full cursor-pointer rounded-sm text-left outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {material.name}
+              <HighlightText text={material.name} query={highlightQuery} />
             </button>
           </h3>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface/80 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
               <Hash className="size-3 shrink-0 opacity-70" aria-hidden />
-              <span>{material.productCode}</span>
+              <span>
+                <HighlightText
+                  text={material.productCode}
+                  query={highlightQuery}
+                />
+              </span>
               <button
                 type="button"
                 aria-label={`${copy.catalog.copyCode}: ${material.productCode}`}
@@ -109,14 +129,27 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
         {/* Specification */}
         {material.specification ? (
           <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
-            {material.specification}
+            <HighlightText
+              text={material.specification}
+              query={highlightQuery}
+            />
           </p>
         ) : null}
 
-        {/* Supplier */}
+        {/* Supplier (1-click filter) */}
         <div className="mt-auto flex items-center gap-2 pt-1 text-xs font-medium text-muted-foreground">
           <Factory className="size-3.5 shrink-0 text-primary/70" aria-hidden />
-          <span className="truncate">{material.supplier.name}</span>
+          <button
+            type="button"
+            onClick={() => onFilterSupplier?.(material.supplier.id)}
+            title={`Lọc theo nhà cung cấp: ${material.supplier.name}`}
+            className="cursor-pointer truncate text-left transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <HighlightText
+              text={material.supplier.name}
+              query={highlightQuery}
+            />
+          </button>
         </div>
       </div>
 

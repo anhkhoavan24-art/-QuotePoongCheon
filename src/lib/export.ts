@@ -72,23 +72,62 @@ export type QuoteExportItem = {
   quantity: number;
 };
 
+export type QuoteDraftOptions = {
+  vatRate?: 0 | 8 | 10;
+  customerName?: string;
+};
+
+export function computeQuoteTotals(
+  items: QuoteExportItem[],
+  vatRate: 0 | 8 | 10 = 0,
+) {
+  const subtotal = items.reduce(
+    (sum, { material, quantity }) => sum + material.currentUnitPrice * quantity,
+    0,
+  );
+  const vatAmount = Math.round((subtotal * vatRate) / 100);
+  const grandTotal = subtotal + vatAmount;
+  return { subtotal, vatAmount, grandTotal };
+}
+
 /** Format a multi-item quote draft for Zalo/Email clipboard sharing. */
-export function formatQuoteDraftText(items: QuoteExportItem[]): string {
-  const lines = ["BẢNG DỰ TOÁN VẬT TƯ — POONG CHEON VINA", ""];
-  let total = 0;
+export function formatQuoteDraftText(
+  items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
+): string {
+  const vatRate = options.vatRate ?? 0;
+  const customer = options.customerName?.trim();
+  const lines = ["BẢNG DỰ TOÁN VẬT TƯ — CÔNG TY TNHH POONG CHEON VINA"];
+  if (customer) {
+    lines.push(`Khách hàng / Công trình: ${customer}`);
+  }
+  lines.push("");
+
   items.forEach(({ material, quantity }, idx) => {
     const lineTotal = material.currentUnitPrice * quantity;
-    total += lineTotal;
     lines.push(
       `${idx + 1}. ${material.name} (${material.productCode}) — SL: ${quantity} ${material.unit.name} × ${formatMoneyVnd(material.currentUnitPrice)} = ${formatMoneyVnd(lineTotal)}`,
     );
   });
-  lines.push("", `TỔNG DỰ TOÁN TẠM TÍNH: ${formatMoneyVnd(total)}`);
+
+  const { subtotal, vatAmount, grandTotal } = computeQuoteTotals(items, vatRate);
+  lines.push("");
+  if (vatRate > 0) {
+    lines.push(`Tạm tính (chưa VAT): ${formatMoneyVnd(subtotal)}`);
+    lines.push(`Thuế VAT (${vatRate}%): ${formatMoneyVnd(vatAmount)}`);
+    lines.push(`TỔNG CỘNG (ĐÃ GỒM VAT): ${formatMoneyVnd(grandTotal)}`);
+  } else {
+    lines.push(`TỔNG DỰ TOÁN TẠM TÍNH: ${formatMoneyVnd(grandTotal)}`);
+  }
   return lines.join("\n");
 }
 
-/** Export a multi-item quote draft to UTF-8 BOM CSV with quantities & totals. */
-export function buildQuoteDraftCsv(items: QuoteExportItem[]): string {
+/** Export a multi-item quote draft to UTF-8 BOM CSV with quantities, VAT & totals. */
+export function buildQuoteDraftCsv(
+  items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
+): string {
+  const vatRate = options.vatRate ?? 0;
   const headers = [
     "STT",
     "Mã hàng",
@@ -100,10 +139,8 @@ export function buildQuoteDraftCsv(items: QuoteExportItem[]): string {
     "Đơn giá (VND)",
     "Thành tiền (VND)",
   ];
-  let total = 0;
   const rows = items.map(({ material, quantity }, idx) => {
     const lineTotal = material.currentUnitPrice * quantity;
-    total += lineTotal;
     return [
       String(idx + 1),
       material.productCode,
@@ -116,7 +153,14 @@ export function buildQuoteDraftCsv(items: QuoteExportItem[]): string {
       String(lineTotal),
     ];
   });
-  rows.push(["", "", "TỔNG CỘNG", "", "", "", "", "", String(total)]);
+  const { subtotal, vatAmount, grandTotal } = computeQuoteTotals(items, vatRate);
+  if (vatRate > 0) {
+    rows.push(["", "", "TẠM TÍNH (CHƯA VAT)", "", "", "", "", "", String(subtotal)]);
+    rows.push(["", "", `THUẾ VAT (${vatRate}%)`, "", "", "", "", "", String(vatAmount)]);
+    rows.push(["", "", "TỔNG CỘNG (ĐÃ GỒM VAT)", "", "", "", "", "", String(grandTotal)]);
+  } else {
+    rows.push(["", "", "TỔNG CỘNG", "", "", "", "", "", String(grandTotal)]);
+  }
   const lines = [headers, ...rows].map((row) =>
     row.map((cell) => escapeCsvCell(cell)).join(","),
   );
@@ -125,9 +169,10 @@ export function buildQuoteDraftCsv(items: QuoteExportItem[]): string {
 
 export function downloadQuoteDraftCsv(
   items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
   filename = "du-toan-vat-tu-poongcheon.csv",
 ) {
-  const csv = buildQuoteDraftCsv(items);
+  const csv = buildQuoteDraftCsv(items, options);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -137,4 +182,141 @@ export function downloadQuoteDraftCsv(
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Open a clean, print-ready Vietnamese A4 quotation document (supports Save as PDF). */
+export function printQuoteSheet(
+  items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
+): boolean {
+  const vatRate = options.vatRate ?? 0;
+  const customer = options.customerName?.trim() || "";
+  const { subtotal, vatAmount, grandTotal } = computeQuoteTotals(items, vatRate);
+  const now = new Date();
+  const dateStr = new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(now);
+  const quoteNo = `QPC-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+
+  const rowsHtml = items
+    .map(({ material, quantity }, idx) => {
+      const lineTotal = material.currentUnitPrice * quantity;
+      return `
+        <tr>
+          <td class="num center">${idx + 1}</td>
+          <td class="mono">${escapeHtml(material.productCode)}</td>
+          <td>
+            <div class="name">${escapeHtml(material.name)}</div>
+            ${material.specification ? `<div class="spec">${escapeHtml(material.specification)}</div>` : ""}
+          </td>
+          <td>${escapeHtml(material.supplier.name)}</td>
+          <td class="center">${escapeHtml(material.unit.name)}</td>
+          <td class="num">${quantity.toLocaleString("vi-VN")}</td>
+          <td class="num">${escapeHtml(formatMoneyVnd(material.currentUnitPrice))}</td>
+          <td class="num bold">${escapeHtml(formatMoneyVnd(lineTotal))}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const html = `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Báo giá vật tư — ${escapeHtml(quoteNo)}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 24px; font-size: 12.5px; line-height: 1.5; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1e3a5f; padding-bottom: 14px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .company { font-size: 15px; font-weight: 700; color: #0f294a; }
+    .sub { font-size: 11.5px; color: #475569; }
+    .meta { text-align: right; font-size: 11.5px; color: #334155; }
+    .title { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; color: #0f294a; margin: 8px 0 4px; }
+    .customer { text-align: center; font-size: 13px; color: #334155; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; font-size: 11.5px; text-align: left; color: #1e293b; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .center { text-align: center; }
+    .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11px; white-space: nowrap; }
+    .name { font-weight: 600; }
+    .spec { font-size: 11px; color: #475569; margin-top: 2px; }
+    .bold { font-weight: 700; }
+    .totals { width: 320px; margin-left: auto; margin-top: 14px; }
+    .totals td { border: none; border-bottom: 1px solid #e2e8f0; padding: 5px 4px; }
+    .totals .grand td { border-top: 2px solid #0f294a; border-bottom: none; font-size: 14.5px; font-weight: 700; color: #0f294a; padding-top: 8px; }
+    .signatures { display: flex; justify-content: space-between; margin-top: 36px; text-align: center; }
+    .sig-box { width: 42%; }
+    .sig-title { font-weight: 600; font-size: 12px; }
+    .sig-hint { font-size: 11px; color: #64748b; font-style: italic; margin-top: 2px; }
+    .no-print { text-align: right; margin-bottom: 14px; }
+    .no-print button { background: #0f294a; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">In / Lưu PDF</button></div>
+  <div class="header">
+    <div class="brand">
+      <img src="${window.location.origin}/poongcheon-logo.jfif" alt="Logo" />
+      <div>
+        <div class="company">CÔNG TY TNHH POONG CHEON VINA</div>
+        <div class="sub">Hệ thống báo giá nguyên vật liệu — QuotePoongCheon</div>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>Số phiếu:</strong> ${escapeHtml(quoteNo)}</div>
+      <div><strong>Ngày lập:</strong> ${escapeHtml(dateStr)}</div>
+    </div>
+  </div>
+  <div class="title">BẢNG BÁO GIÁ VẬT TƯ</div>
+  ${customer ? `<div class="customer">Kính gửi / Công trình: <strong>${escapeHtml(customer)}</strong></div>` : `<div class="customer">Dự toán tham khảo nội bộ</div>`}
+  <table>
+    <thead>
+      <tr>
+        <th class="center">STT</th>
+        <th>Mã hàng</th>
+        <th>Tên vật tư & Quy cách</th>
+        <th>Nhà cung cấp</th>
+        <th class="center">ĐVT</th>
+        <th class="num">SL</th>
+        <th class="num">Đơn giá</th>
+        <th class="num">Thành tiền</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Tạm tính (chưa VAT)</td><td class="num bold">${escapeHtml(formatMoneyVnd(subtotal))}</td></tr>
+    ${vatRate > 0 ? `<tr><td>Thuế VAT (${vatRate}%)</td><td class="num">${escapeHtml(formatMoneyVnd(vatAmount))}</td></tr>` : ""}
+    <tr class="grand"><td>TỔNG CỘNG</td><td class="num">${escapeHtml(formatMoneyVnd(grandTotal))}</td></tr>
+  </table>
+  <div class="signatures">
+    <div class="sig-box"><div class="sig-title">Người lập báo giá</div><div class="sig-hint">(Ký, ghi rõ họ tên)</div></div>
+    <div class="sig-box"><div class="sig-title">Xác nhận phê duyệt</div><div class="sig-hint">(Ký, đóng dấu)</div></div>
+  </div>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank", "noopener,noreferrer");
+  if (!win) return false;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  return true;
 }

@@ -12,6 +12,7 @@ import {
   type UpdatePriceInput,
 } from "@/lib/data/types";
 import { getSupabase } from "@/lib/supabase/client";
+import { invalidateCatalogCache } from "@/lib/catalog-cache";
 import type {
   DbCategory,
   DbMaterial,
@@ -88,6 +89,7 @@ export class SupabaseMaterialsRepository implements MaterialsRepository {
 
     if (error) throw mapSupabaseError(error);
     if (!data) throw new Error("create_material returned empty");
+    invalidateCatalogCache();
     return mapMaterial(data as DbMaterial);
   }
 
@@ -119,6 +121,7 @@ export class SupabaseMaterialsRepository implements MaterialsRepository {
 
     if (error) throw mapSupabaseError(error);
     if (!data) throw new NotFoundError("Không tìm thấy vật tư.");
+    invalidateCatalogCache();
     return mapMaterial(data as DbMaterial);
   }
 
@@ -132,6 +135,7 @@ export class SupabaseMaterialsRepository implements MaterialsRepository {
 
     if (error) throw mapSupabaseError(error);
     if (!data) throw new NotFoundError("Không tìm thấy vật tư.");
+    invalidateCatalogCache();
     return mapMaterial(data as DbMaterial);
   }
 
@@ -141,6 +145,7 @@ export class SupabaseMaterialsRepository implements MaterialsRepository {
       p_material_id: id,
     });
     if (error) throw mapSupabaseError(error);
+    invalidateCatalogCache();
   }
 
   async listPriceHistory(materialId: string): Promise<PriceHistory[]> {
