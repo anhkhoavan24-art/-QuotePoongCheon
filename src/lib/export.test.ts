@@ -3,6 +3,7 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import {
   buildMaterialsCsv,
   buildQuoteDraftCsv,
+  buildQuotePrintHtml,
   computeQuoteTotals,
   formatQuoteDraftText,
   formatQuoteSummary,
@@ -74,5 +75,13 @@ describe("export utilities", () => {
     expect(csv).toContain("750000");
     expect(csv).toContain("THUẾ VAT (10%)");
     expect(csv).toContain("825000");
+    const { html, quoteNo } = buildQuotePrintHtml(
+      [{ material: sample, quantity: 2 }],
+      { vatRate: 8, customerName: "Nhà máy A" },
+    );
+    expect(quoteNo).toMatch(/^QPC-\d{8}-\d{4}$/);
+    expect(html).toContain("BẢNG BÁO GIÁ VẬT TƯ");
+    expect(html).toContain("Nhà máy A");
+    expect(html).toContain("Thuế VAT (8%)");
   });
 });

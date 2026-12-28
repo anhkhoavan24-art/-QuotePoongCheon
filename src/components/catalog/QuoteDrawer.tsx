@@ -16,9 +16,9 @@ import {
   computeQuoteTotals,
   downloadQuoteDraftCsv,
   formatQuoteDraftText,
-  printQuoteSheet,
 } from "@/lib/export";
 import { useQuoteCart } from "@/lib/quote-cart-context";
+import { QuotePreviewDialog } from "@/components/catalog/QuotePreviewDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +45,7 @@ const VAT_OPTIONS: (0 | 8 | 10)[] = [0, 8, 10];
 export function QuoteDrawer() {
   const { items, totalItems, setQuantity, removeItem, clear } = useQuoteCart();
   const [open, setOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [vatRate, setVatRate] = useState<0 | 8 | 10>(0);
   const [customerName, setCustomerName] = useState("");
@@ -73,13 +74,12 @@ export function QuoteDrawer() {
 
   function handlePrint() {
     if (items.length === 0) return;
-    const ok = printQuoteSheet(items, { vatRate, customerName });
-    if (!ok) {
-      toast.error("Trình duyệt đang chặn cửa sổ bật lên. Vui lòng cho phép popup để in PDF.");
-    }
+    setOpen(false);
+    setPreviewOpen(true);
   }
 
   return (
+    <>
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         render={
@@ -336,5 +336,12 @@ export function QuoteDrawer() {
         ) : null}
       </SheetContent>
     </Sheet>
+    <QuotePreviewDialog
+      open={previewOpen}
+      onOpenChange={setPreviewOpen}
+      items={items}
+      options={{ vatRate, customerName }}
+    />
+    </>
   );
 }

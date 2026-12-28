@@ -193,11 +193,11 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Open a clean, print-ready Vietnamese A4 quotation document (supports Save as PDF). */
-export function printQuoteSheet(
+/** Generate a self-contained Vietnamese A4 quotation HTML document. */
+export function buildQuotePrintHtml(
   items: QuoteExportItem[],
   options: QuoteDraftOptions = {},
-): boolean {
+): { html: string; quoteNo: string } {
   const vatRate = options.vatRate ?? 0;
   const customer = options.customerName?.trim() || "";
   const { subtotal, vatAmount, grandTotal } = computeQuoteTotals(items, vatRate);
@@ -208,6 +208,8 @@ export function printQuoteSheet(
     year: "numeric",
   }).format(now);
   const quoteNo = `QPC-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "";
 
   const rowsHtml = items
     .map(({ material, quantity }, idx) => {
@@ -238,7 +240,7 @@ export function printQuoteSheet(
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 24px; font-size: 12.5px; line-height: 1.5; }
+    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 24px; font-size: 12.5px; line-height: 1.5; background: #fff; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1e3a5f; padding-bottom: 14px; margin-bottom: 18px; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; }
@@ -263,16 +265,13 @@ export function printQuoteSheet(
     .sig-box { width: 42%; }
     .sig-title { font-weight: 600; font-size: 12px; }
     .sig-hint { font-size: 11px; color: #64748b; font-style: italic; margin-top: 2px; }
-    .no-print { text-align: right; margin-bottom: 14px; }
-    .no-print button { background: #0f294a; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
-    @media print { .no-print { display: none; } body { padding: 0; } }
+    @media print { body { padding: 0; } }
   </style>
 </head>
 <body>
-  <div class="no-print"><button onclick="window.print()">In / Lưu PDF</button></div>
   <div class="header">
     <div class="brand">
-      <img src="${window.location.origin}/poongcheon-logo.jfif" alt="Logo" />
+      ${origin ? `<img src="${escapeHtml(origin)}/poongcheon-logo.jfif" alt="Logo" />` : ""}
       <div>
         <div class="company">CÔNG TY TNHH POONG CHEON VINA</div>
         <div class="sub">Hệ thống báo giá nguyên vật liệu — QuotePoongCheon</div>
@@ -312,11 +311,73 @@ export function printQuoteSheet(
 </body>
 </html>`;
 
-  const win = window.open("", "_blank", "noopener,noreferrer");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
+  return { html, quoteNo };
+}
+
+/** Print the A4 quotation via a hidden same-origin iframe (never blocked by popup blockers). */
+export function printQuoteSheet(
+  items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
+): boolean {
+  if (typeof document === "undefined" || items.length === 0) return false;
+  const { html } = buildQuotePrintHtml(items, options);
+
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.style.visibility = "hidden";
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    window.setTimeout(() => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    }, 1000);
+  };
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc || !iframe.contentWindow) {
+    cleanup();
+    return false;
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  const triggerPrint = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      cleanup();
+    }
+  };
+
+  if (iframe.contentWindow) {
+    iframe.contentWindow.onafterprint = cleanup;
+  }
+  window.setTimeout(triggerPrint, 250);
   return true;
+}
+
+/** Download the standalone printable A4 quotation HTML file (open in any browser → Save as PDF). */
+export function downloadQuotePrintHtml(
+  items: QuoteExportItem[],
+  options: QuoteDraftOptions = {},
+) {
+  const { html, quoteNo } = buildQuotePrintHtml(items, options);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `bao-gia-${quoteNo.toLowerCase()}.html`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
