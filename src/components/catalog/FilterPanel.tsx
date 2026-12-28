@@ -21,6 +21,7 @@ type FilterPanelProps = {
   onCategoryChange: (id: string | null) => void;
   onSupplierChange: (id: string | null) => void;
   onReset: () => void;
+  embedded?: boolean;
   className?: string;
 };
 
@@ -80,7 +81,7 @@ function FilterList({
         </div>
       ) : null}
 
-      <ul className="scrollbar-subtle flex max-h-64 flex-col gap-0.5 overflow-y-auto pr-1">
+      <ul className="scrollbar-subtle flex max-h-80 flex-col gap-0.5 overflow-y-auto pr-1">
         {!filterQuery ? (
           <li>
             <button
@@ -170,59 +171,74 @@ export function FilterPanel({
   onCategoryChange,
   onSupplierChange,
   onReset,
+  embedded = false,
   className,
 }: FilterPanelProps) {
   const filterId = useId();
   const hasActiveFilters = categoryId !== null || supplierId !== null;
 
+  const content = (
+    <>
+      {!embedded ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <SlidersHorizontal className="size-3.5" aria-hidden />
+              </span>
+              {copy.catalog.filters}
+            </div>
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                title={copy.catalog.clearFilters}
+                aria-label={copy.catalog.clearFilters}
+                onClick={onReset}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw data-icon="inline-start" />
+                {copy.catalog.clearFilters}
+              </Button>
+            ) : null}
+          </div>
+
+          <Separator />
+        </>
+      ) : null}
+
+      <FilterList
+        id={`${filterId}-category`}
+        title={copy.catalog.categories}
+        allLabel={copy.catalog.allCategories}
+        options={categories}
+        value={categoryId}
+        onChange={onCategoryChange}
+      />
+
+      <Separator />
+
+      <FilterList
+        id={`${filterId}-supplier`}
+        title={copy.catalog.suppliers}
+        allLabel={copy.catalog.allSuppliers}
+        options={suppliers}
+        value={supplierId}
+        onChange={onSupplierChange}
+      />
+    </>
+  );
+
   return (
     <aside className={cn("min-w-0", className)} aria-label={copy.catalog.filters}>
-      <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <SlidersHorizontal className="size-3.5" aria-hidden />
-            </span>
-            {copy.catalog.filters}
-          </div>
-          {hasActiveFilters ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              title={copy.catalog.clearFilters}
-              aria-label={copy.catalog.clearFilters}
-              onClick={onReset}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <RotateCcw data-icon="inline-start" />
-              {copy.catalog.clearFilters}
-            </Button>
-          ) : null}
+      {embedded ? (
+        <div className="flex flex-col gap-4">{content}</div>
+      ) : (
+        <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+          {content}
         </div>
-
-        <Separator />
-
-        <FilterList
-          id={`${filterId}-category`}
-          title={copy.catalog.categories}
-          allLabel={copy.catalog.allCategories}
-          options={categories}
-          value={categoryId}
-          onChange={onCategoryChange}
-        />
-
-        <Separator />
-
-        <FilterList
-          id={`${filterId}-supplier`}
-          title={copy.catalog.suppliers}
-          allLabel={copy.catalog.allSuppliers}
-          options={suppliers}
-          value={supplierId}
-          onChange={onSupplierChange}
-        />
-      </div>
+      )}
     </aside>
   );
 }

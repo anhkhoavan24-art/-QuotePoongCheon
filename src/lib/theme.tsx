@@ -1,25 +1,16 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
-
-export type ThemeMode = "light" | "dark" | "system";
-export type ResolvedTheme = "light" | "dark";
+import {
+  ThemeContext,
+  type ResolvedTheme,
+  type ThemeMode,
+} from "@/lib/theme-context";
 
 const STORAGE_KEY = "qpc-theme";
-
-type ThemeContextValue = {
-  mode: ThemeMode;
-  resolved: ResolvedTheme;
-  setMode: (mode: ThemeMode) => void;
-  toggle: () => void;
-};
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredMode(): ThemeMode {
   if (typeof window === "undefined") return "system";
@@ -88,17 +79,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       {children}
     </ThemeContext.Provider>
   );
-}
-
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    return {
-      mode: "light",
-      resolved: "light",
-      setMode: () => {},
-      toggle: () => {},
-    };
-  }
-  return ctx;
 }

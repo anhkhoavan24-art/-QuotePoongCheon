@@ -65,8 +65,9 @@ export function MobileFilters({
           <SheetTitle>{copy.catalog.filters}</SheetTitle>
           <SheetDescription>{copy.catalog.filterDescription}</SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="scrollbar-subtle flex-1 overflow-y-auto p-4">
           <FilterPanel
+            embedded
             categories={categories}
             suppliers={suppliers}
             categoryId={categoryId}

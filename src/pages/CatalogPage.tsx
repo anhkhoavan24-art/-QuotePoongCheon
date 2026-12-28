@@ -80,6 +80,8 @@ function parsePage(raw: string | null): number {
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const catalogSectionRef = useRef<HTMLElement>(null);
+  const lastWrittenParams = useRef(searchParams.toString());
 
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [debouncedQuery, setDebouncedQuery] = useState(
@@ -134,6 +136,21 @@ export function CatalogPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Re-sync local state when external navigation changes URL (e.g. clicking Logo or Back/Forward)
+  useEffect(() => {
+    const currentStr = searchParams.toString();
+    if (currentStr === lastWrittenParams.current) return;
+    lastWrittenParams.current = currentStr;
+    const urlQ = searchParams.get("q") ?? "";
+    setQuery(urlQ);
+    setDebouncedQuery(urlQ);
+    setCategoryId(searchParams.get("cat") || null);
+    setSupplierId(searchParams.get("sup") || null);
+    setSort(parseSort(searchParams.get("sort")));
+    setView(parseView(searchParams.get("view")));
+    setPage(parsePage(searchParams.get("page")));
+  }, [searchParams]);
+
   useEffect(() => {
     const next = new URLSearchParams();
     const trimmed = debouncedQuery.trim();
@@ -144,7 +161,9 @@ export function CatalogPage() {
     if (view !== "grid") next.set("view", view);
     if (page > 1) next.set("page", String(page));
 
-    if (next.toString() !== searchParams.toString()) {
+    const nextStr = next.toString();
+    if (nextStr !== searchParams.toString()) {
+      lastWrittenParams.current = nextStr;
       setSearchParams(next, { replace: true });
     }
   }, [
@@ -417,7 +436,8 @@ export function CatalogPage() {
           />
 
           <section
-            className="flex min-w-0 flex-1 flex-col gap-4"
+            ref={catalogSectionRef}
+            className="flex min-w-0 flex-1 scroll-mt-20 flex-col gap-4"
             aria-label={copy.catalog.title}
           >
             {/* Unified Workspace Toolbar */}
@@ -656,7 +676,13 @@ export function CatalogPage() {
               <DataPagination
                 page={activePage}
                 totalPages={totalPages}
-                onPageChange={setPage}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  catalogSectionRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                }}
               />
             ) : null}
           </section>

@@ -41,16 +41,22 @@ const MATERIAL_SELECT = `
 export class SupabaseMaterialsRepository implements MaterialsRepository {
   async listWithRelations(): Promise<MaterialWithRelations[]> {
     const supabase = getSupabase();
-    const { data, error } = await supabase
-      .from("materials")
-      .select(MATERIAL_SELECT)
-      .is("deleted_at", null)
-      .order("name");
+    const pageSize = 1000;
+    const all: JoinedMaterial[] = [];
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await supabase
+        .from("materials")
+        .select(MATERIAL_SELECT)
+        .is("deleted_at", null)
+        .order("name")
+        .range(from, from + pageSize - 1);
 
-    if (error) throw mapSupabaseError(error);
-    return ((data ?? []) as unknown as JoinedMaterial[]).map(
-      mapMaterialWithRelations,
-    );
+      if (error) throw mapSupabaseError(error);
+      const batch = (data ?? []) as unknown as JoinedMaterial[];
+      all.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    return all.map(mapMaterialWithRelations);
   }
 
   async getById(id: string): Promise<MaterialWithRelations | null> {

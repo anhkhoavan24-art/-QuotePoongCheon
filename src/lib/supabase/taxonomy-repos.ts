@@ -21,6 +21,7 @@ import {
 
 function slugify(name: string): string {
   return name
+    .replace(/[đĐ]/g, "d")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
