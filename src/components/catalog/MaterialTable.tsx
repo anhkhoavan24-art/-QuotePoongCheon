@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Eye } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
@@ -23,47 +23,67 @@ type MaterialTableProps = {
 export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  async function handleCopyCode(event: React.MouseEvent, material: MaterialWithRelations) {
+  async function handleCopyCode(
+    event: React.MouseEvent,
+    material: MaterialWithRelations,
+  ) {
     event.stopPropagation();
     try {
       await navigator.clipboard.writeText(material.productCode);
       setCopiedId(material.id);
       toast.success(copy.catalog.copyCodeSuccess);
-      window.setTimeout(() => setCopiedId((prev) => (prev === material.id ? null : prev)), 1600);
+      window.setTimeout(
+        () => setCopiedId((prev) => (prev === material.id ? null : prev)),
+        1600,
+      );
     } catch {
       toast.error(copy.common.error);
     }
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
+    <div className="scrollbar-subtle overflow-x-auto rounded-2xl border border-border/80 bg-card shadow-xs">
       <Table>
-        <TableHeader className="bg-muted/40">
+        <TableHeader className="bg-surface/80">
           <TableRow>
-            <TableHead>{copy.admin.name}</TableHead>
-            <TableHead>{copy.catalog.productCode}</TableHead>
-            <TableHead>{copy.catalog.categories}</TableHead>
-            <TableHead>{copy.catalog.suppliers}</TableHead>
-            <TableHead>{copy.catalog.unit}</TableHead>
-            <TableHead className="text-right">{copy.catalog.unitPrice}</TableHead>
-            <TableHead className="w-12 text-right">{copy.admin.actions}</TableHead>
+            <TableHead className="font-semibold text-foreground/80">
+              {copy.admin.name}
+            </TableHead>
+            <TableHead className="font-semibold text-foreground/80">
+              {copy.catalog.productCode}
+            </TableHead>
+            <TableHead className="hidden font-semibold text-foreground/80 xl:table-cell">
+              {copy.catalog.categories}
+            </TableHead>
+            <TableHead className="font-semibold text-foreground/80">
+              {copy.catalog.suppliers}
+            </TableHead>
+            <TableHead className="font-semibold text-foreground/80">
+              {copy.catalog.unit}
+            </TableHead>
+            <TableHead className="text-right font-semibold text-foreground/80">
+              {copy.catalog.unitPrice}
+            </TableHead>
+            <TableHead className="w-10 text-right font-semibold text-foreground/80">
+              <span className="sr-only">{copy.admin.actions}</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {materials.map((material) => (
             <TableRow
               key={material.id}
-              className="cursor-pointer transition-colors hover:bg-muted/40"
+              className="group cursor-pointer transition-colors hover:bg-primary/[0.04]"
               onClick={() => onSelect(material)}
             >
-              <TableCell className="max-w-72">
+              <TableCell className="max-w-52 xl:max-w-68">
                 <div className="flex items-start gap-2">
                   <span
-                    className="mt-1 h-4 w-1 shrink-0 rounded-full bg-brand-accent"
+                    className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-accent"
                     aria-hidden
                   />
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-foreground">
+                    <div className="truncate font-semibold text-foreground group-hover:text-primary">
                       {material.name}
                     </div>
                     {material.specification ? (
@@ -75,38 +95,39 @@ export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
                 </div>
               </TableCell>
               <TableCell>
-                <div className="flex items-center gap-1 font-mono text-xs">
+                <div className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface/70 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                   <span>{material.productCode}</span>
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
                     aria-label={`${copy.catalog.copyCode}: ${material.productCode}`}
                     title={copy.catalog.copyCode}
                     onClick={(event) => void handleCopyCode(event, material)}
+                    className="inline-flex size-4 cursor-pointer items-center justify-center rounded hover:bg-muted hover:text-foreground"
                   >
                     {copiedId === material.id ? (
-                      <Check className="text-success" />
+                      <Check className="size-3 text-success" />
                     ) : (
-                      <Copy />
+                      <Copy className="size-3" />
                     )}
-                  </Button>
+                  </button>
                 </div>
               </TableCell>
-              <TableCell>
-                <Badge variant="outline">{material.category.name}</Badge>
+              <TableCell className="hidden xl:table-cell">
+                <span className="inline-flex rounded-md bg-primary/[0.08] px-2 py-0.5 text-xs font-medium text-primary">
+                  {material.category.name}
+                </span>
               </TableCell>
-              <TableCell className="max-w-44 truncate text-sm text-muted-foreground">
+              <TableCell className="max-w-36 truncate text-sm text-muted-foreground xl:max-w-44">
                 {material.supplier.name}
               </TableCell>
               <TableCell>
                 <Badge variant="secondary">{material.unit.name}</Badge>
               </TableCell>
               <TableCell className="text-right">
-                <div className="font-semibold tabular-nums text-primary">
+                <div className="font-bold tabular-nums text-primary">
                   {formatMoneyVnd(material.currentUnitPrice)}
                 </div>
-                <div className="text-xs tabular-nums text-muted-foreground">
+                <div className="text-[11px] tabular-nums text-muted-foreground">
                   {formatDateTimeVi(material.priceUpdatedAt)}
                 </div>
               </TableCell>
@@ -122,7 +143,7 @@ export function MaterialTable({ materials, onSelect }: MaterialTableProps) {
                     onSelect(material);
                   }}
                 >
-                  <Eye />
+                  <ArrowUpRight />
                 </Button>
               </TableCell>
             </TableRow>

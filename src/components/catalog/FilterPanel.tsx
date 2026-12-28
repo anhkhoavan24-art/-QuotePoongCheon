@@ -4,13 +4,6 @@ import { copy } from "@/lib/copy";
 import { normalizeVietnamese } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 
@@ -56,16 +49,16 @@ function FilterList({
   }, [options, filterQuery]);
 
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={id}>
-      <div className="flex items-center justify-between gap-2">
+    <section className="flex flex-col gap-2.5" aria-labelledby={id}>
+      <div className="flex items-center justify-between gap-2 px-1">
         <h3
           id={id}
-          className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          className="text-xs font-semibold text-foreground/80"
         >
           {title}
         </h3>
         {options.length > 0 ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+          <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
             {options.length}
           </span>
         ) : null}
@@ -82,51 +75,85 @@ function FilterList({
             onChange={(event) => setFilterQuery(event.target.value)}
             placeholder={copy.catalog.filterSearchPlaceholder}
             aria-label={`${copy.catalog.filterSearchPlaceholder} ${title}`}
-            className="h-7 pl-7 text-xs"
+            className="h-8 bg-surface/60 pl-8 text-xs"
           />
         </div>
       ) : null}
 
-      <ul className="flex max-h-60 flex-col gap-0.5 overflow-y-auto pr-0.5">
+      <ul className="scrollbar-subtle flex max-h-64 flex-col gap-0.5 overflow-y-auto pr-1">
         {!filterQuery ? (
           <li>
-            <Button
+            <button
               type="button"
-              variant={value === null ? "secondary" : "ghost"}
-              size="sm"
-              className="w-full justify-between"
               onClick={() => onChange(null)}
               aria-pressed={value === null}
+              className={cn(
+                "ui-tactile flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                value === null
+                  ? "bg-primary/10 font-semibold text-primary"
+                  : "text-foreground/80 hover:bg-muted/80 hover:text-foreground",
+              )}
             >
-              <span className="truncate">{allLabel}</span>
-            </Button>
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full transition-colors",
+                    value === null ? "bg-brand-accent" : "bg-transparent",
+                  )}
+                  aria-hidden
+                />
+                <span className="truncate">{allLabel}</span>
+              </span>
+            </button>
           </li>
         ) : null}
-        {filteredOptions.map((option) => (
-          <li key={option.id}>
-            <Button
-              type="button"
-              variant={value === option.id ? "secondary" : "ghost"}
-              size="sm"
-              className="w-full justify-between gap-2"
-              onClick={() => onChange(option.id)}
-              aria-pressed={value === option.id}
-            >
-              <span className="truncate">{option.name}</span>
-              {typeof option.count === "number" ? (
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {option.count}
+        {filteredOptions.map((option) => {
+          const active = value === option.id;
+          return (
+            <li key={option.id}>
+              <button
+                type="button"
+                onClick={() => onChange(option.id)}
+                aria-pressed={active}
+                className={cn(
+                  "ui-tactile flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-primary/10 font-semibold text-primary"
+                    : "text-foreground/80 hover:bg-muted/80 hover:text-foreground",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full transition-colors",
+                      active ? "bg-brand-accent" : "bg-transparent",
+                    )}
+                    aria-hidden
+                  />
+                  <span className="truncate">{option.name}</span>
                 </span>
-              ) : null}
-            </Button>
-          </li>
-        ))}
+                {typeof option.count === "number" ? (
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
+                      active
+                        ? "bg-primary/15 text-primary"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {option.count}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
         {options.length === 0 ? (
-          <li className="px-2 py-1 text-xs text-muted-foreground">
+          <li className="px-2.5 py-1.5 text-xs text-muted-foreground">
             {copy.catalog.noFilterOptions}
           </li>
         ) : filteredOptions.length === 0 ? (
-          <li className="px-2 py-1 text-xs text-muted-foreground">
+          <li className="px-2.5 py-1.5 text-xs text-muted-foreground">
             {copy.catalog.noFilterMatch}
           </li>
         ) : null}
@@ -150,48 +177,52 @@ export function FilterPanel({
 
   return (
     <aside className={cn("min-w-0", className)} aria-label={copy.catalog.filters}>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-primary" aria-hidden />
+      <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <SlidersHorizontal className="size-3.5" aria-hidden />
+            </span>
             {copy.catalog.filters}
-          </CardTitle>
+          </div>
           {hasActiveFilters ? (
-            <CardAction>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                title={copy.catalog.clearFilters}
-                aria-label={copy.catalog.clearFilters}
-                onClick={onReset}
-              >
-                <RotateCcw />
-                <span className="sr-only">{copy.catalog.clearFilters}</span>
-              </Button>
-            </CardAction>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              title={copy.catalog.clearFilters}
+              aria-label={copy.catalog.clearFilters}
+              onClick={onReset}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw data-icon="inline-start" />
+              {copy.catalog.clearFilters}
+            </Button>
           ) : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <FilterList
-            id={`${filterId}-category`}
-            title={copy.catalog.categories}
-            allLabel={copy.catalog.allCategories}
-            options={categories}
-            value={categoryId}
-            onChange={onCategoryChange}
-          />
-          <Separator />
-          <FilterList
-            id={`${filterId}-supplier`}
-            title={copy.catalog.suppliers}
-            allLabel={copy.catalog.allSuppliers}
-            options={suppliers}
-            value={supplierId}
-            onChange={onSupplierChange}
-          />
-        </CardContent>
-      </Card>
+        </div>
+
+        <Separator />
+
+        <FilterList
+          id={`${filterId}-category`}
+          title={copy.catalog.categories}
+          allLabel={copy.catalog.allCategories}
+          options={categories}
+          value={categoryId}
+          onChange={onCategoryChange}
+        />
+
+        <Separator />
+
+        <FilterList
+          id={`${filterId}-supplier`}
+          title={copy.catalog.suppliers}
+          allLabel={copy.catalog.allSuppliers}
+          options={suppliers}
+          value={supplierId}
+          onChange={onSupplierChange}
+        />
+      </div>
     </aside>
   );
 }

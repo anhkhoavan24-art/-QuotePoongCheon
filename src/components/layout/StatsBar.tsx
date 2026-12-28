@@ -1,54 +1,68 @@
-import { Factory, Package } from "lucide-react";
+import { Factory, Package, Tags } from "lucide-react";
 import { copy } from "@/lib/copy";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type StatsBarProps = {
   materialCount: number;
   supplierCount: number;
+  categoryCount?: number;
   loading?: boolean;
 };
-
-const stats = [
-  { key: "materials", label: copy.catalog.statsItems, icon: Package },
-  { key: "suppliers", label: copy.catalog.statsSuppliers, icon: Factory },
-] as const;
 
 export function StatsBar({
   materialCount,
   supplierCount,
+  categoryCount,
   loading = false,
 }: StatsBarProps) {
-  const values = { materials: materialCount, suppliers: supplierCount };
+  const items = [
+    {
+      key: "materials",
+      label: copy.catalog.statsItems,
+      value: materialCount,
+      icon: Package,
+    },
+    {
+      key: "suppliers",
+      label: copy.catalog.statsSuppliers,
+      value: supplierCount,
+      icon: Factory,
+    },
+    ...(typeof categoryCount === "number"
+      ? [
+          {
+            key: "categories",
+            label: copy.catalog.categories.toLowerCase(),
+            value: categoryCount,
+            icon: Tags,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:min-w-md">
-      {stats.map(({ key, label, icon: Icon }) => (
-        <Card key={key} size="sm" className="min-w-0">
-          <CardHeader className="gap-0.5">
-            <CardDescription className="truncate">{label}</CardDescription>
-            <CardTitle>
-              {loading ? (
-                <Skeleton className="mt-1 h-7 w-16" />
-              ) : (
-                <span className="text-2xl font-semibold tabular-nums">
-                  {values[key].toLocaleString("vi-VN")}
-                </span>
-              )}
-            </CardTitle>
-            <CardAction>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="size-4" aria-hidden />
-              </span>
-            </CardAction>
-          </CardHeader>
-        </Card>
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:min-w-[27.5rem]">
+      {items.map(({ key, label, value, icon: Icon }) => (
+        <div
+          key={key}
+          className="flex flex-col justify-between gap-2 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-3 backdrop-blur-xs"
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-xs font-medium whitespace-nowrap text-hero-muted capitalize">
+              {label}
+            </span>
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-brand-accent/20 text-brand-accent">
+              <Icon className="size-3.5" aria-hidden />
+            </span>
+          </div>
+          {loading ? (
+            <Skeleton className="h-7 w-14 bg-white/15" />
+          ) : (
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-hero-foreground">
+              {value.toLocaleString("vi-VN")}
+            </span>
+          )}
+        </div>
       ))}
     </div>
   );

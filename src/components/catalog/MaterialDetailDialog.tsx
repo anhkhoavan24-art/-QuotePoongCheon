@@ -14,7 +14,6 @@ import type { MaterialWithRelations } from "@/lib/domain";
 import { copy } from "@/lib/copy";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { formatQuoteSummary } from "@/lib/export";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +23,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 
 type MaterialDetailDialogProps = {
   material: MaterialWithRelations | null;
@@ -64,14 +62,22 @@ export function MaterialDetailDialog({
           <>
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{material.category.name}</Badge>
-                <Badge variant="secondary">{material.unit.name}</Badge>
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                  <span
+                    className="size-1.5 rounded-full bg-brand-accent"
+                    aria-hidden
+                  />
+                  {material.category.name}
+                </span>
+                <span className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {material.unit.name}
+                </span>
               </div>
-              <DialogTitle className="pt-1 text-lg leading-snug">
+              <DialogTitle className="pt-1 text-lg font-bold tracking-tight">
                 {material.name}
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 font-mono text-xs">
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5">
                   <Hash className="size-3.5" aria-hidden />
                   {material.productCode}
                 </span>
@@ -91,21 +97,28 @@ export function MaterialDetailDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+            {/* Steel-Navy Price Highlight Band */}
+            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-hero p-4 text-hero-foreground shadow-sm">
+              <div
+                className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/30 opacity-50"
+                aria-hidden
+              />
+              <div className="relative flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">
+                  <p className="text-xs font-medium text-hero-muted">
                     {copy.catalog.unitPrice}
                   </p>
-                  <p className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums text-primary">
-                    {formatMoneyVnd(material.currentUnitPrice)}
-                    <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                  <p className="mt-0.5 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold tracking-tight tabular-nums text-hero-foreground sm:text-3xl">
+                      {formatMoneyVnd(material.currentUnitPrice)}
+                    </span>
+                    <span className="text-sm font-medium text-brand-accent">
                       / {material.unit.name}
                     </span>
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Clock className="size-3.5" aria-hidden />
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-2.5 py-1 text-xs text-hero-muted">
+                  <Clock className="size-3.5 text-brand-accent" aria-hidden />
                   <span className="tabular-nums">
                     {formatDateTimeVi(material.priceUpdatedAt)}
                   </span>
@@ -113,52 +126,50 @@ export function MaterialDetailDialog({
               </div>
             </div>
 
-            <dl className="grid gap-3 text-sm">
-              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2">
+            {/* Technical Spec Table */}
+            <dl className="divide-y divide-border/70 rounded-xl border border-border/80 bg-surface/50 px-3.5 text-sm">
+              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2.5">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <Factory className="size-3.5 shrink-0" aria-hidden />
+                  <Factory className="size-3.5 shrink-0 text-primary/70" aria-hidden />
                   {copy.admin.supplier}
                 </dt>
-                <dd className="font-medium text-foreground">
+                <dd className="font-semibold text-foreground">
                   {material.supplier.name}
                 </dd>
               </div>
-              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2">
+              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2.5">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <Tags className="size-3.5 shrink-0" aria-hidden />
+                  <Tags className="size-3.5 shrink-0 text-primary/70" aria-hidden />
                   {copy.admin.category}
                 </dt>
                 <dd className="font-medium text-foreground">
                   {material.category.name}
                 </dd>
               </div>
-              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2">
+              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2.5">
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <Ruler className="size-3.5 shrink-0" aria-hidden />
+                  <Ruler className="size-3.5 shrink-0 text-primary/70" aria-hidden />
                   {copy.admin.unit}
                 </dt>
                 <dd className="font-medium text-foreground">
                   {material.unit.name}
                 </dd>
               </div>
+              {material.specification ? (
+                <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2.5">
+                  <dt className="text-muted-foreground">
+                    {copy.catalog.specification}
+                  </dt>
+                  <dd className="leading-relaxed text-foreground">
+                    {material.specification}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
-            {material.specification || material.note ? <Separator /> : null}
-
-            {material.specification ? (
-              <div className="flex flex-col gap-1">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  {copy.catalog.specification}
-                </p>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {material.specification}
-                </p>
-              </div>
-            ) : null}
-
             {material.note ? (
-              <div className="flex flex-col gap-1 rounded-lg border border-border/80 bg-muted/40 p-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <div className="flex flex-col gap-1 rounded-xl border border-brand-accent/30 bg-brand-accent/10 p-3.5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-accent-foreground dark:text-brand-accent">
                   <FileText className="size-3.5" aria-hidden />
                   {copy.admin.note}
                 </p>

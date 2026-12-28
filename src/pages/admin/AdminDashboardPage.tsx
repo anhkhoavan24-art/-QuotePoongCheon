@@ -121,16 +121,23 @@ export function AdminDashboardPage() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         {STATS.map(({ key, label, icon: Icon }) => (
-          <Card key={key}>
+          <Card
+            key={key}
+            className="relative overflow-hidden border-border/80 shadow-xs"
+          >
+            <span
+              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand-accent/80 to-primary/50"
+              aria-hidden
+            />
             <CardHeader>
-              <CardDescription>{label}</CardDescription>
+              <CardDescription className="capitalize">{label}</CardDescription>
               <CardTitle>
                 {loading ? (
                   <Skeleton className="h-8 w-20" />
                 ) : (
-                  <span className="text-3xl font-semibold tabular-nums">
+                  <span className="text-3xl font-bold tracking-tight tabular-nums">
                     {(counts?.[key] ?? 0).toLocaleString("vi-VN")}
                   </span>
                 )}

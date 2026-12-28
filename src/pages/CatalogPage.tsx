@@ -43,12 +43,12 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { copy } from "@/lib/copy";
 import { dataSource } from "@/lib/data";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { downloadMaterialsCsv } from "@/lib/export";
 import { filterAndSortMaterials, matchesMaterial } from "@/lib/search";
+import { cn } from "@/lib/utils";
 
 const CATALOG_PAGE_SIZE = 12;
 const TABLE_PAGE_SIZE = 20;
@@ -112,7 +112,6 @@ export function CatalogPage() {
     return () => window.clearTimeout(timeout);
   }, [query]);
 
-  // Press "/" anywhere outside inputs to focus search quickly
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
@@ -135,7 +134,6 @@ export function CatalogPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Sync filter/search/sort/view/page state to URL query params
   useEffect(() => {
     const next = new URLSearchParams();
     const trimmed = debouncedQuery.trim();
@@ -276,7 +274,7 @@ export function CatalogPage() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <AppHeader>
-        <InputGroup className="h-11">
+        <InputGroup className="h-10 rounded-xl bg-surface/65 shadow-xs focus-within:bg-card">
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
@@ -308,7 +306,7 @@ export function CatalogPage() {
           ) : (
             <InputGroupAddon align="inline-end" className="hidden sm:flex">
               <kbd
-                className="pointer-events-none rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+                className="pointer-events-none rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground shadow-xs"
                 title={copy.catalog.searchShortcutHint}
               >
                 /
@@ -320,98 +318,95 @@ export function CatalogPage() {
 
       <main
         id="main-content"
-        className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8"
+        className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:py-7"
       >
-        <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-              {copy.catalog.eyebrow}
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {copy.catalog.title}
-            </h1>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              {copy.catalog.description}
-            </p>
-          </div>
-          <StatsBar
-            materialCount={materialCount}
-            supplierCount={supplierCount}
-            loading={loading}
+        {/* Architectural Steel-Navy Hero Command Band */}
+        <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-hero px-5 py-6 text-hero-foreground shadow-md sm:px-7 sm:py-7">
+          <div
+            className="bg-blueprint-grid pointer-events-none absolute inset-0 text-white/35 opacity-60"
+            aria-hidden
           />
-        </section>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {loading ? (
-              copy.common.loading
-            ) : (
-              <>
-                {copy.catalog.showing}{" "}
-                <strong className="font-semibold text-foreground tabular-nums">
-                  {visible.length.toLocaleString("vi-VN")}
-                </strong>{" "}
-                / {materialCount.toLocaleString("vi-VN")}
-              </>
-            )}
-          </p>
-
-          <div className="flex items-center gap-2">
-            {!loading && visible.length > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleExportCsv}
-              >
-                <Download data-icon="inline-start" />
-                <span className="hidden sm:inline">{copy.catalog.exportCsv}</span>
-              </Button>
-            ) : null}
-
-            <div className="hidden md:block">
-              <ToggleGroup
-                value={[view]}
-                onValueChange={(next) => {
-                  const selected = next[0] as ViewMode | undefined;
-                  if (selected) setView(selected);
-                }}
-                variant="outline"
-                size="sm"
-                aria-label={copy.catalog.viewMode}
-              >
-                <ToggleGroupItem
-                  value="grid"
-                  aria-label={copy.catalog.viewGrid}
-                  title={copy.catalog.viewGrid}
-                >
-                  <LayoutGrid className="size-4" aria-hidden />
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="table"
-                  aria-label={copy.catalog.viewTable}
-                  title={copy.catalog.viewTable}
-                >
-                  <TableProperties className="size-4" aria-hidden />
-                </ToggleGroupItem>
-              </ToggleGroup>
+          <div
+            className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-brand-accent/18 blur-3xl"
+            aria-hidden
+          />
+          <div className="relative flex flex-col gap-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex max-w-xl flex-col gap-2">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-xs font-medium text-hero-muted">
+                  <span
+                    className="size-1.5 rounded-full bg-brand-accent"
+                    aria-hidden
+                  />
+                  Công ty TNHH Poong Cheon Vina
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight text-hero-foreground sm:text-3xl">
+                  {copy.catalog.title}
+                </h1>
+                <p className="text-sm leading-relaxed text-hero-muted">
+                  {copy.catalog.description}
+                </p>
+              </div>
+              <StatsBar
+                materialCount={materialCount}
+                supplierCount={supplierCount}
+                categoryCount={categories.length}
+                loading={loading}
+              />
             </div>
 
-            <MobileFilters
-              categories={categories}
-              suppliers={suppliers}
-              categoryId={categoryId}
-              supplierId={supplierId}
-              onCategoryChange={setCategoryId}
-              onSupplierChange={setSupplierId}
-              onReset={resetFilters}
-            />
+            {!loading && categories.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setCategoryId(null)}
+                  aria-pressed={categoryId === null}
+                  className={cn(
+                    "ui-tactile shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
+                    categoryId === null
+                      ? "bg-brand-accent font-semibold text-brand-accent-foreground shadow-xs"
+                      : "border border-white/12 bg-white/[0.06] text-hero-muted hover:bg-white/[0.12] hover:text-hero-foreground",
+                  )}
+                >
+                  {copy.catalog.allCategories}
+                </button>
+                {categories.map((cat) => {
+                  const active = categoryId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategoryId(active ? null : cat.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "ui-tactile inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
+                        active
+                          ? "bg-brand-accent font-semibold text-brand-accent-foreground shadow-xs"
+                          : "border border-white/12 bg-white/[0.06] text-hero-muted hover:bg-white/[0.12] hover:text-hero-foreground",
+                      )}
+                    >
+                      <span>{cat.name}</span>
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] tabular-nums",
+                          active
+                            ? "text-brand-accent-foreground/80"
+                            : "text-hero-muted/75",
+                        )}
+                      >
+                        {cat.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-        </div>
+        </section>
 
         <div className="flex items-start gap-6">
           <FilterPanel
-            className="sticky top-24 hidden w-64 shrink-0 lg:block"
+            className="sticky top-20 hidden w-64 shrink-0 lg:block"
             categories={categories}
             suppliers={suppliers}
             categoryId={categoryId}
@@ -425,48 +420,141 @@ export function CatalogPage() {
             className="flex min-w-0 flex-1 flex-col gap-4"
             aria-label={copy.catalog.title}
           >
-            <SortToolbar value={sort} onChange={setSort} />
+            {/* Unified Workspace Toolbar */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <p
+                    className="text-sm text-muted-foreground"
+                    aria-live="polite"
+                  >
+                    {loading ? (
+                      copy.common.loading
+                    ) : (
+                      <>
+                        {copy.catalog.showing}{" "}
+                        <strong className="font-semibold text-foreground tabular-nums">
+                          {visible.length.toLocaleString("vi-VN")}
+                        </strong>{" "}
+                        / {materialCount.toLocaleString("vi-VN")}
+                      </>
+                    )}
+                  </p>
+                </div>
 
-            {hasActiveFilters ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {copy.catalog.activeFilters}:
-                </span>
-                {activeCategory ? (
-                  <Badge
-                    variant="secondary"
-                    render={
-                      <button
-                        type="button"
-                        onClick={() => setCategoryId(null)}
-                        aria-label={`${copy.catalog.removeFilter} ${activeCategory.name}`}
-                      />
-                    }
+                <div className="flex items-center gap-2">
+                  {!loading && visible.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExportCsv}
+                    >
+                      <Download data-icon="inline-start" />
+                      <span className="hidden sm:inline">
+                        {copy.catalog.exportCsv}
+                      </span>
+                    </Button>
+                  ) : null}
+
+                  <div
+                    role="group"
+                    aria-label={copy.catalog.viewMode}
+                    className="hidden items-center gap-0.5 rounded-xl border border-border/80 bg-surface/80 p-0.5 md:inline-flex"
                   >
-                    {activeCategory.name}
-                    <X data-icon="inline-end" />
-                  </Badge>
-                ) : null}
-                {activeSupplier ? (
-                  <Badge
-                    variant="secondary"
-                    render={
-                      <button
-                        type="button"
-                        onClick={() => setSupplierId(null)}
-                        aria-label={`${copy.catalog.removeFilter} ${activeSupplier.name}`}
-                      />
-                    }
-                  >
-                    {activeSupplier.name}
-                    <X data-icon="inline-end" />
-                  </Badge>
-                ) : null}
-                <Button type="button" variant="link" size="xs" onClick={resetFilters}>
-                  {copy.catalog.clearFilters}
-                </Button>
+                    <button
+                      type="button"
+                      onClick={() => setView("grid")}
+                      aria-pressed={view === "grid"}
+                      aria-label={copy.catalog.viewGrid}
+                      title={copy.catalog.viewGrid}
+                      className={cn(
+                        "ui-tactile flex size-7 cursor-pointer items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        view === "grid"
+                          ? "bg-card text-primary shadow-xs ring-1 ring-border/70"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <LayoutGrid className="size-3.5" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setView("table")}
+                      aria-pressed={view === "table"}
+                      aria-label={copy.catalog.viewTable}
+                      title={copy.catalog.viewTable}
+                      className={cn(
+                        "ui-tactile flex size-7 cursor-pointer items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        view === "table"
+                          ? "bg-card text-primary shadow-xs ring-1 ring-border/70"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <TableProperties className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
+
+                  <MobileFilters
+                    categories={categories}
+                    suppliers={suppliers}
+                    categoryId={categoryId}
+                    supplierId={supplierId}
+                    onCategoryChange={setCategoryId}
+                    onSupplierChange={setSupplierId}
+                    onReset={resetFilters}
+                  />
+                </div>
               </div>
-            ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+                <SortToolbar value={sort} onChange={setSort} />
+
+                {hasActiveFilters ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activeCategory ? (
+                      <Badge
+                        variant="secondary"
+                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                        render={
+                          <button
+                            type="button"
+                            onClick={() => setCategoryId(null)}
+                            aria-label={`${copy.catalog.removeFilter} ${activeCategory.name}`}
+                          />
+                        }
+                      >
+                        {activeCategory.name}
+                        <X data-icon="inline-end" />
+                      </Badge>
+                    ) : null}
+                    {activeSupplier ? (
+                      <Badge
+                        variant="secondary"
+                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                        render={
+                          <button
+                            type="button"
+                            onClick={() => setSupplierId(null)}
+                            aria-label={`${copy.catalog.removeFilter} ${activeSupplier.name}`}
+                          />
+                        }
+                      >
+                        {activeSupplier.name}
+                        <X data-icon="inline-end" />
+                      </Badge>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="xs"
+                      onClick={resetFilters}
+                    >
+                      {copy.catalog.clearFilters}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
 
             {error ? (
               <Alert variant="destructive">
@@ -500,7 +588,7 @@ export function CatalogPage() {
             ) : null}
 
             {!loading && !error && materials.length === 0 ? (
-              <Empty className="min-h-72 border">
+              <Empty className="min-h-72 rounded-2xl border bg-card">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <PackageSearch />
@@ -512,7 +600,7 @@ export function CatalogPage() {
             ) : null}
 
             {!loading && !error && materials.length > 0 && visible.length === 0 ? (
-              <Empty className="min-h-72 border">
+              <Empty className="min-h-72 rounded-2xl border bg-card">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <SearchX />

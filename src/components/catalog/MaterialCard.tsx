@@ -1,20 +1,16 @@
 import { useState } from "react";
-import { Check, Copy, Factory, FileText, Hash } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Factory,
+  FileText,
+  Hash,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { MaterialWithRelations } from "@/lib/domain";
 import { formatDateTimeVi, formatMoneyVnd } from "@/lib/format";
 import { copy } from "@/lib/copy";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 type MaterialCardProps = {
   material: MaterialWithRelations;
@@ -37,88 +33,115 @@ export function MaterialCard({ material, onSelect }: MaterialCardProps) {
   }
 
   return (
-    <Card
-      className="h-full transition-[box-shadow,ring-color,transform] duration-200 ease-out hover:shadow-md hover:ring-primary/35"
-    >
-      <CardHeader>
-        <CardTitle>
-          <button
-            type="button"
-            onClick={() => onSelect?.(material)}
-            className="group/title flex w-full cursor-pointer items-start gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
+    <article className="group/card relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow] duration-200 ease-out hover:border-primary/40 hover:shadow-md">
+      {/* Top subtle accent rail on hover */}
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand-accent/80 via-primary/60 to-transparent opacity-0 transition-opacity duration-200 group-hover/card:opacity-100"
+        aria-hidden
+      />
+
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        {/* Top metadata row: Category + Unit */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex max-w-[75%] items-center gap-1.5 truncate rounded-md bg-primary/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary">
             <span
-              className="mt-0.5 h-5 w-1 shrink-0 rounded-full bg-brand-accent transition-transform duration-150 group-hover/title:scale-y-110"
+              className="size-1.5 shrink-0 rounded-full bg-brand-accent"
               aria-hidden
             />
-            <span className="line-clamp-2 group-hover/title:text-primary">
-              {material.name}
-            </span>
-          </button>
-        </CardTitle>
-        <CardDescription className="flex items-center gap-1 font-mono text-xs">
-          <Hash className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{material.productCode}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="ml-0.5 text-muted-foreground hover:text-foreground"
-            aria-label={`${copy.catalog.copyCode}: ${material.productCode}`}
-            title={copy.catalog.copyCode}
-            onClick={(event) => void handleCopyCode(event)}
-          >
-            {copied ? <Check className="text-success" /> : <Copy />}
-          </Button>
-        </CardDescription>
-        <CardAction>
-          <Badge variant="secondary">{material.unit.name}</Badge>
-        </CardAction>
-      </CardHeader>
-
-      <CardContent className="flex flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline">{material.category.name}</Badge>
-          {material.note ? (
-            <Badge
-              variant="secondary"
-              className="gap-1 bg-brand-accent/15 text-foreground"
-            >
-              <FileText className="size-3" aria-hidden />
-              {copy.admin.note}
-            </Badge>
-          ) : null}
+            <span className="truncate">{material.category.name}</span>
+          </span>
+          <span className="shrink-0 rounded-md border border-border/80 bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            {material.unit.name}
+          </span>
         </div>
 
+        {/* Title & Code */}
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-[15px] leading-snug font-semibold tracking-tight text-foreground">
+            <button
+              type="button"
+              onClick={() => onSelect?.(material)}
+              className="line-clamp-2 w-full cursor-pointer rounded-sm text-left outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {material.name}
+            </button>
+          </h3>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface/80 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+              <Hash className="size-3 shrink-0 opacity-70" aria-hidden />
+              <span>{material.productCode}</span>
+              <button
+                type="button"
+                aria-label={`${copy.catalog.copyCode}: ${material.productCode}`}
+                title={copy.catalog.copyCode}
+                onClick={(event) => void handleCopyCode(event)}
+                className="ml-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {copied ? (
+                  <Check className="size-3 text-success" />
+                ) : (
+                  <Copy className="size-3" />
+                )}
+              </button>
+            </span>
+
+            {material.note ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-brand-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-brand-accent-foreground dark:text-brand-accent">
+                <FileText className="size-3" aria-hidden />
+                {copy.admin.note}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Specification */}
         {material.specification ? (
-          <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
             {material.specification}
           </p>
         ) : null}
 
-        <div className="mt-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <Factory className="size-4 shrink-0" aria-hidden />
+        {/* Supplier */}
+        <div className="mt-auto flex items-center gap-2 pt-1 text-xs font-medium text-muted-foreground">
+          <Factory className="size-3.5 shrink-0 text-primary/70" aria-hidden />
           <span className="truncate">{material.supplier.name}</span>
         </div>
-      </CardContent>
+      </div>
 
-      <CardFooter className="justify-between gap-3">
+      {/* Elevated Price Footer */}
+      <div className="flex items-end justify-between gap-3 border-t border-border/75 bg-surface/75 px-4 py-3">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{copy.catalog.unitPrice}</p>
-          <p className="text-xl font-semibold tracking-tight tabular-nums text-primary">
-            {formatMoneyVnd(material.currentUnitPrice)}
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {copy.catalog.unitPrice}
           </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <p className="text-right text-xs text-muted-foreground">
-            {copy.catalog.priceUpdatedAt}
-            <br />
-            <span className="tabular-nums">
-              {formatDateTimeVi(material.priceUpdatedAt)}
+          <p className="mt-0.5 flex items-baseline gap-1">
+            <span className="text-lg font-bold tracking-tight tabular-nums text-primary sm:text-xl">
+              {formatMoneyVnd(material.currentUnitPrice)}
+            </span>
+            <span className="text-xs font-normal text-muted-foreground">
+              / {material.unit.name}
             </span>
           </p>
         </div>
-      </CardFooter>
-    </Card>
+
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <button
+            type="button"
+            onClick={() => onSelect?.(material)}
+            className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-primary/85 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>{copy.catalog.viewDetails}</span>
+            <ArrowUpRight
+              className="size-3.5 transition-transform duration-150 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5"
+              aria-hidden
+            />
+          </button>
+          <p className="text-[11px] tabular-nums text-muted-foreground">
+            {formatDateTimeVi(material.priceUpdatedAt)}
+          </p>
+        </div>
+      </div>
+    </article>
   );
 }

@@ -23,18 +23,18 @@ export function AppHeader({ children }: AppHeaderProps) {
       >
         {copy.catalog.skipToContent}
       </a>
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-card/90 backdrop-blur-md">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_minmax(20rem,1fr)_auto] lg:gap-6">
+      <header className="sticky top-0 z-40 border-t-2 border-t-brand-accent border-b border-b-border/80 bg-card/88 shadow-xs backdrop-blur-md">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-6 lg:grid-cols-[auto_minmax(22rem,1fr)_auto] lg:gap-6">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <BrandLogo className="size-10" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            <BrandLogo className="size-10 transition-transform duration-200 group-hover:scale-[1.03]" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[15px] font-bold tracking-tight text-foreground sm:text-base">
                 {copy.app.name}
               </span>
-              <span className="hidden truncate text-xs text-muted-foreground sm:block">
+              <span className="hidden truncate text-[11px] font-medium text-muted-foreground sm:block">
                 {copy.app.tagline}
               </span>
             </span>
@@ -46,11 +46,11 @@ export function AppHeader({ children }: AppHeaderProps) {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-end gap-1 sm:gap-2">
+          <div className="flex items-center justify-end gap-1.5">
             <ThemeToggle />
             {isAdmin ? (
               <>
-                <Button variant="outline" size="sm" render={<Link to="/admin" />}>
+                <Button variant="default" size="sm" render={<Link to="/admin" />}>
                   <Shield data-icon="inline-start" />
                   <span className="hidden sm:inline">{copy.admin.title}</span>
                 </Button>
@@ -68,7 +68,7 @@ export function AppHeader({ children }: AppHeaderProps) {
                   <span className="sr-only">{copy.admin.logout}</span>
                 </Button>
                 {user ? (
-                  <span className="hidden max-w-44 truncate text-xs text-muted-foreground xl:inline">
+                  <span className="hidden max-w-40 truncate text-xs text-muted-foreground xl:inline">
                     {user.email}
                   </span>
                 ) : null}

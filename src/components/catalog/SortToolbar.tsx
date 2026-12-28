@@ -1,9 +1,6 @@
 import { ArrowUpDown } from "lucide-react";
 import { copy } from "@/lib/copy";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 
 export type SortKey =
   | "name_asc"
@@ -25,29 +22,35 @@ type SortToolbarProps = {
 
 export function SortToolbar({ value, onChange }: SortToolbarProps) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground">
-        <ArrowUpDown className="size-4" aria-hidden />
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <ArrowUpDown className="size-3.5" aria-hidden />
         {copy.catalog.sortLabel}
       </span>
-      <div className="min-w-0 overflow-x-auto pb-1">
-        <ToggleGroup
-          value={[value]}
-          onValueChange={(next) => {
-            const selected = next[0] as SortKey | undefined;
-            if (selected) onChange(selected);
-          }}
-          variant="outline"
-          size="sm"
-          spacing={1}
-          aria-label={copy.catalog.sortLabel}
-        >
-          {OPTIONS.map((option) => (
-            <ToggleGroupItem key={option.key} value={option.key}>
+      <div
+        role="group"
+        aria-label={copy.catalog.sortLabel}
+        className="scrollbar-subtle inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border/80 bg-surface/80 p-1"
+      >
+        {OPTIONS.map((option) => {
+          const active = value === option.key;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => onChange(option.key)}
+              aria-pressed={active}
+              className={cn(
+                "ui-tactile shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "bg-card text-primary shadow-xs ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
               {option.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
