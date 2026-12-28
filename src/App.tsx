@@ -21,6 +21,11 @@ const LoginPage = lazy(() =>
     default: module.LoginPage,
   })),
 );
+const ResetPasswordPage = lazy(() =>
+  import("@/pages/ResetPasswordPage").then((module) => ({
+    default: module.ResetPasswordPage,
+  })),
+);
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((module) => ({
     default: module.NotFoundPage,
@@ -93,6 +98,14 @@ export default function App() {
             element={
               <RoutePage fullScreen>
                 <LoginPage />
+              </RoutePage>
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <RoutePage fullScreen>
+                <ResetPasswordPage />
               </RoutePage>
             }
           />

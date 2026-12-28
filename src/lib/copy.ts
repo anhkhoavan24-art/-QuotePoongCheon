@@ -151,6 +151,27 @@ export const copy = {
     supabaseHint:
       "Đăng nhập bằng tài khoản Supabase Auth (role admin để quản trị).",
     invalid: "Email hoặc mật khẩu không hợp lệ.",
+    forgotPassword: "Quên mật khẩu?",
+    forgotTitle: "Khôi phục mật khẩu",
+    forgotDescription: "Nhập email quản trị để nhận liên kết đặt lại mật khẩu.",
+    sendResetLink: "Gửi liên kết đặt lại",
+    resetLinkSent:
+      "Đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư (kể cả mục Spam).",
+    resetLinkFailed:
+      "Không thể gửi email khôi phục. Kiểm tra email hoặc đặt lại trực tiếp trên Supabase Dashboard.",
+    backToLogin: "Quay lại đăng nhập",
+    resetTitle: "Đặt lại mật khẩu mới",
+    resetDescription: "Nhập mật khẩu mới cho tài khoản quản trị của bạn.",
+    changePassword: "Đổi mật khẩu",
+    newPassword: "Mật khẩu mới",
+    confirmPassword: "Nhập lại mật khẩu mới",
+    passwordMinLength: "Mật khẩu phải có ít nhất 8 ký tự.",
+    passwordMismatch: "Mật khẩu nhập lại không khớp.",
+    passwordUpdated: "Đã cập nhật mật khẩu thành công.",
+    saveNewPassword: "Cập nhật mật khẩu",
+    invalidRecoverySession:
+      "Liên kết khôi phục không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu gửi lại liên kết mới.",
+    requestNewLink: "Yêu cầu liên kết mới",
   },
   pagination: {
     label: "Phân trang",

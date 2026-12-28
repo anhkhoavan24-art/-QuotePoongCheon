@@ -21,9 +21,12 @@ type AuthContextValue = {
   user: AuthUser | null;
   isAdmin: boolean;
   loading: boolean;
+  recoveryMode: boolean;
   /** Supabase Auth email/password. Role comes from profiles.role (RLS). */
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -45,6 +48,7 @@ async function fetchProfileRole(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recoveryMode, setRecoveryMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +78,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const { data } = supabase.auth.onAuthStateChange(
-          async (_event, nextSession) => {
+          async (event, nextSession) => {
+            if (event === "PASSWORD_RECOVERY") {
+              setRecoveryMode(true);
+            } else if (event === "SIGNED_OUT") {
+              setRecoveryMode(false);
+            }
             if (!nextSession?.user) {
               setUser(null);
               return;
@@ -130,6 +139,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await getSupabase().auth.signOut();
     setUser(null);
+    setRecoveryMode(false);
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      throw new Error("INVALID_EMAIL");
+    }
+    const supabase = getSupabase();
+    const redirectTo =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/reset-password`
+        : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+      redirectTo,
+    });
+    if (error) {
+      throw new Error(error.message);
+    }
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword: string) => {
+    if (newPassword.length < 8) {
+      throw new Error("PASSWORD_TOO_SHORT");
+    }
+    const supabase = getSupabase();
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      throw new Error(error.message);
+    }
+    setRecoveryMode(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -137,10 +177,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAdmin: user?.role === "admin",
       loading,
+      recoveryMode,
       login,
       logout,
+      requestPasswordReset,
+      updatePassword,
     }),
-    [user, loading, login, logout],
+    [user, loading, recoveryMode, login, logout, requestPasswordReset, updatePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

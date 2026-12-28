@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   ChevronsUpDown,
   Factory,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Package,
@@ -11,6 +13,7 @@ import {
 } from "lucide-react";
 import { copy } from "@/lib/copy";
 import { useAuth } from "@/lib/auth";
+import { ChangePasswordDialog } from "@/components/admin/ChangePasswordDialog";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -57,6 +60,7 @@ function isRouteActive(pathname: string, to: string, end: boolean) {
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const currentPage =
     NAV.find((item) => isRouteActive(pathname, item.to, item.end))?.label ??
     copy.admin.title;
@@ -170,6 +174,10 @@ export function AdminLayout() {
                       <ArrowLeft />
                       {copy.admin.backToCatalog}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+                      <KeyRound />
+                      {copy.auth.changePassword}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => void logout()}>
                       <LogOut />
                       {copy.admin.logout}
@@ -185,6 +193,10 @@ export function AdminLayout() {
           </div>
         </SidebarInset>
       </SidebarProvider>
+      <ChangePasswordDialog
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+      />
     </TooltipProvider>
   );
 }
